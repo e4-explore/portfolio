@@ -83,14 +83,12 @@ export const concepts: Record<ConceptKey, ConceptMeta> = {
       sections: [
         {
           title: "Try the prototype",
-          body: "This is the prototype parents reacted to — many versions were made live on calls. Toggle between them to see how the feature changed as feedback came in.",
+          body: "This is the prototype parents reacted to on calls, and the one that was changed live while they watched.",
           prototype: {
             title: "Parent experience prototype",
             viewport: "mobile",
             iterations: [
-              { label: "v1", url: "", note: "Placeholder: what this first version tested." },
-              { label: "v2", url: "", note: "Placeholder: what parents said, and what changed." },
-              { label: "v3", url: "", note: "Placeholder: the version that carried into the codebase." },
+              { label: "Prototype", url: "https://parent-app-prototype.vercel.app" },
             ],
           },
         },

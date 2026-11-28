@@ -13,6 +13,7 @@ export function PrototypeEmbed({ prototype }: { prototype: ConceptPrototype }) {
   return (
     <figure className="rounded-2xl border border-border bg-card p-4 md:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        {prototype.iterations.length > 1 ? (
         <div role="tablist" aria-label="Prototype iterations" className="flex flex-wrap gap-1 rounded-full bg-muted p-1">
           {prototype.iterations.map((it, i) => (
             <button
@@ -32,6 +33,9 @@ export function PrototypeEmbed({ prototype }: { prototype: ConceptPrototype }) {
             </button>
           ))}
         </div>
+        ) : (
+          <figcaption className="text-sm font-medium text-foreground">{prototype.title ?? "Prototype"}</figcaption>
+        )}
         {iteration.url && (
           <a
             href={iteration.url}
