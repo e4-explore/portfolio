@@ -1,6 +1,6 @@
 # Iso Style Lab
 
-Isometric Three.js prototype for choosing an art direction. The scene and character are fixed; five interchangeable rendering styles sit on top so you can compare them like for like.
+Isometric Three.js prototype for choosing an art direction. The scene is a real house, built to scale from its property-assessor sketch, with the rigged character starting in the enclosed back porch. Five interchangeable rendering styles sit on top so you can compare them like for like.
 
 ```bash
 cd game
@@ -14,13 +14,13 @@ npm run build      # production bundle in dist/
 - **Same Wi-Fi as your computer:** `npm run dev:lan`, then open the `Network:` URL Vite prints (e.g. `http://192.168.1.20:5173`) on the phone. This exposes the dev server to your local network while it runs.
 - **Anywhere:** `npm run build -- --base ./` produces a `dist/` folder that works from any static host or subfolder.
 
-Touch: tap a tile to walk, one-finger drag to pan, pinch to zoom. The style row scrolls sideways, and the bottom bar has **Center**, **Stats** and **Tweak**. Phones start with stats hidden and controls collapsed. Rendering resolution adapts to keep the frame rate up (`systems/AdaptiveResolution.js`, tuned in `Constants.js → ADAPTIVE`). The current value is shown as *Pixel ratio* in Stats.
+Touch: tap to walk, one-finger drag to pan, pinch to zoom. The style row scrolls sideways, and the bottom bar has **Center**, **Stats** and **Tweak**. Phones start with stats hidden and controls collapsed. Rendering resolution adapts to keep the frame rate up (`systems/AdaptiveResolution.js`, tuned in `Constants.js → ADAPTIVE`). The current value is shown as *Pixel ratio* in Stats.
 
 ## Controls
 
 | Input | Action |
 | --- | --- |
-| Click / tap a tile | Walk there (A* pathing around props) |
+| Click / tap | Walk there (A* through doorways, around walls and props; clicking a wall walks next to it) |
 | Drag, right-drag, WASD / arrows | Pan |
 | Mouse wheel, pinch, `+` / `-` | Zoom toward the cursor |
 | `F` | Recenter on the character |
@@ -50,7 +50,7 @@ Shared pieces in `styles/shared/`:
 ## Performance decisions
 
 - **One material per style for the whole scene.** Props and tiles take base colour from vertex or instance colour (`level/geometry.js → paint()`), so switching style reassigns about three shared materials. Textured meshes (the character) get a `USE_MAP` variant of the style's material, cached per (style, texture) in `StyleManager` and sharing every uniform by reference, so the tweak panel still drives them. Every style's shaders use `surfaceBase()` from `glsl.js` for base colour. Shader programs are precompiled for every style at startup and again once the character loads, including the variants that render into the offscreen target, so switching never stalls.
-- **Instancing.** 100 tiles plus about 80 trees, rocks and crates render in 5 instanced draws. Outline hulls share the same `instanceMatrix` buffer, so nothing is uploaded twice.
+- **Instancing.** 672 lawn tiles plus about 100 trees, rocks and crates render in 5 instanced draws. Outline hulls share the same `instanceMatrix` buffer, so nothing is uploaded twice.
 - **Draw-call budget:** 100, flagged red in the stats panel. Current counts: Flat 8, Toon 14, Spider-Verse, Arcane and Hades 15. The character is 2 skinned meshes (body + outfit), so 2 draws, or 4 with outline hulls. Outline hulls for skinned meshes are `SkinnedMesh`es bound to the same skeleton.
 - **Fill rate.** Pixel ratio is capped at 2. Post-processing styles render offscreen at a pixel ratio of 1.5 with 4× MSAA, and that target only exists while such a style is active.
 - **Textures.** Everything is procedural and tiny today: a 256×1 ramp, a 128² brush texture and a 64² blob shadow. For real art, `level/AssetLoader.js` is set up for glTF with **meshopt/Draco + KTX2** and is lazy-loaded (a separate chunk, about 48 KB gzipped). Recommended pipeline:
@@ -59,14 +59,28 @@ Shared pieces in `styles/shared/`:
 - **Shadows** are a blob decal, not shadow maps. Decide on real shadows per style once one is chosen.
 - **Loop:** `renderer.setAnimationLoop` with `THREE.Timer`. `renderer.info.autoReset = false`, so the stats panel counts the scene and post passes together.
 
+## The house
+
+`level/HouseData.js` holds the house in plan feet: x left→right as drawn on the assessor sketch, z from the back wall toward the street. `HOUSE.FT` (0.21 tiles per foot) scales it so the 1.3-tile character is about 6'2" against 9 ft walls.
+
+- **From the sketch (measured):** every outer dimension. The 31×30 west wing with its 6×5 recessed entry and stoop, the 27×30 east wing, the 21×22 brick garage, the 16×16 enclosed porch, the 16×12 open porch and the 8×6 deck.
+- **Guessed:** wall and roof heights, the 6/12 roof pitch, every door and window, and all interior walls. The assessor card has no interior layout, so the west wing is split into a living room and two bedrooms and the east wing is open plan. Edit `WALLS` once there are photos or a real floor plan.
+
+**Cutaway (like The Sims).** While the character stands under a roof, or is hidden behind the house from the camera's view, the roof is removed and every wall between the camera and the character sinks to a 1.6 ft stub (`HOUSE.CUT_HEIGHT_FT`, eased by `CUT_SPEED`). Walls behind the character stay at full height. The camera looks from +x/+z, so "between" means a wall at or past the character on either axis.
+
+**Walking.** `systems/NavGrid.js` is a 1 ft grid with walls and props stamped in, inflated by the character's radius. Doorways (3 ft) stay passable. A* runs on typed arrays with a binary heap, and paths are string-pulled into straight lines.
+
+**Draw calls.** Everything that never changes is merged: walls below the cut line plus porch posts, floors, and roofs. Above the cut line each wall is its own mesh (17 walls, plus outlines) so it can sink independently. Measured at 1280×800 in Toon: 23–33 calls inside, about 53 outdoors with the roof on.
+
 ## Structure (game-creator convention)
 
 ```
 src/
   core/      Game.js (orchestrator), EventBus.js, GameState.js, Constants.js (all tunables)
-  systems/   CameraRig.js (2:1 dimetric ortho), InputSystem.js, Pathfinding.js (A*)
-  gameplay/  Player.js (placeholder humanoid, walk cycle, click-to-move)
-  level/     LevelBuilder.js (instanced board + props), AssetLoader.js, geometry.js
+  systems/   CameraRig.js (2:1 dimetric ortho), InputSystem.js, NavGrid.js (1 ft walk grid + A*)
+  gameplay/  Player.js (rigged character, click-to-move)
+  level/     HouseData.js (the house in plan feet), House.js (meshes + cutaway),
+             LevelBuilder.js (instanced lawn + props), AssetLoader.js, geometry.js
   styles/    one module per style + StyleManager + post/PostPipeline
   ui/        DebugPanel.js, StylePanel.js, ui.css
 ```

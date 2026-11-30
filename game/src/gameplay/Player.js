@@ -14,24 +14,24 @@ import {
   SphereGeometry,
   Vector3,
 } from 'three';
-import { PLAYER, WORLD } from '../core/Constants.js';
+import { HOUSE, PLAYER, WORLD } from '../core/Constants.js';
 import { EventBus, Events } from '../core/EventBus.js';
 import { GameState } from '../core/GameState.js';
-import { inBounds, paint, tileToWorld, worldToTile } from '../level/geometry.js';
-import { findPath } from '../systems/Pathfinding.js';
+import { ftToWorld, paint, worldToFt } from '../level/geometry.js';
 
 const _v = new Vector3();
 const TWOS_STEP = 1 / 12; // "animating on twos" at 24 fps = 12 poses / second
 
 /**
  * The player character: a rigged glTF (body + outfit SkinnedMeshes, Idle/Walk clips)
- * driven by an AnimationMixer, with click-to-move pathing, turning, a blob shadow and a
+ * driven by an AnimationMixer, with click-to-move pathing on the NavGrid (plan feet), turning, a blob shadow and a
  * click marker. If the model fails to load, it falls back to the primitive humanoid
  * (7 meshes + procedural limb swing).
  */
 export class Player {
-  constructor({ scene, styles, loadAssets = null, onModelReady = null }) {
+  constructor({ scene, styles, nav, loadAssets = null, onModelReady = null }) {
     this.scene = scene;
+    this.nav = nav;
     this.styles = styles;
     this.onModelReady = onModelReady;
     this.root = new Group();
@@ -57,7 +57,9 @@ export class Player {
     this.#buildShadow();
     this.#buildMarker();
 
-    tileToWorld(PLAYER.START_TILE.x, PLAYER.START_TILE.z, WORLD, this.root.position);
+    ftToWorld(PLAYER.START_FT.x, PLAYER.START_FT.z, HOUSE, this.root.position);
+    this.heading = Math.PI / 4; // face the camera
+    this.#syncState();
     scene.add(this.root);
 
     EventBus.on(Events.INPUT_CLICK_GROUND, ({ x, z }) => this.moveToWorld(x, z));
@@ -177,12 +179,14 @@ export class Player {
   }
 
   moveToWorld(wx, wz) {
-    const goal = worldToTile(wx, wz, WORLD);
-    if (!inBounds(goal.x, goal.z, WORLD)) return;
-    const start = worldToTile(this.root.position.x, this.root.position.z, WORLD);
-    const path = findPath(start, goal);
-    tileToWorld(goal.x, goal.z, WORLD, this.marker.position);
-    this.marker.position.y = 0.01;
+    // Clicking a wall, tree or post walks to the nearest free spot next to it.
+    const clicked = worldToFt(wx, wz, HOUSE);
+    const goal = this.nav.nearestFree(clicked.x, clicked.z);
+    const start = worldToFt(this.root.position.x, this.root.position.z, HOUSE);
+    const path = goal && this.nav.findPath(start, goal);
+    const at = goal ?? clicked;
+    ftToWorld(at.x, at.z, HOUSE, this.marker.position);
+    this.marker.position.y = 0.04;
     this.marker.visible = true;
     this.markerFlash = 0;
     if (!path) {
@@ -191,10 +195,18 @@ export class Player {
       return;
     }
     this.markerMat.color.set(0xffffff);
-    if (path.length === 0) this.marker.visible = false; // clicked our own tile
-    this.path = path.map((t) => tileToWorld(t.x, t.z, WORLD, new Vector3()));
+    this.path = path.map((p) => ftToWorld(p.x, p.z, HOUSE, new Vector3()));
+    if (this.path.length && this.path[this.path.length - 1].distanceTo(this.root.position) < 0.05) {
+      this.path = [];
+      this.marker.visible = false; // clicked where we're standing
+    }
     GameState.player.moving = this.path.length > 0;
-    EventBus.emit(Events.PLAYER_PATH, { path });
+    EventBus.emit(Events.PLAYER_PATH, { path: this.path.map((v) => ({ x: v.x, z: v.z })) });
+  }
+
+  #syncState() {
+    GameState.player.position.x = this.root.position.x;
+    GameState.player.position.z = this.root.position.z;
   }
 
   update(dt, time, animateOnTwos) {
@@ -226,12 +238,12 @@ export class Player {
         budget = 0;
       }
     }
+    this.#syncState();
     const wasMoving = GameState.player.moving;
     GameState.player.moving = this.path.length > 0;
     if (wasMoving && !GameState.player.moving) {
       this.marker.visible = false;
-      GameState.player.tile = worldToTile(pos.x, pos.z, WORLD);
-      EventBus.emit(Events.PLAYER_ARRIVED, { tile: GameState.player.tile });
+      EventBus.emit(Events.PLAYER_ARRIVED, { position: { ...GameState.player.position } });
     }
     if (this.targetHeading !== undefined) {
       // shortest-arc turn

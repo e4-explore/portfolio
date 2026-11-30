@@ -35,8 +35,9 @@ export const EventBus = new EventBusImpl();
 
 export const Events = {
   INPUT_CLICK_GROUND: 'input:click-ground', // { x, z } world coords
-  PLAYER_PATH: 'player:path', // { path: [{x,z}...] }
-  PLAYER_ARRIVED: 'player:arrived',
+  PLAYER_PATH: 'player:path', // { path: [{x,z}...] } world units
+  PLAYER_ARRIVED: 'player:arrived', // { position: {x, z} }
+  PLAYER_INSIDE_CHANGED: 'player:inside-changed', // { inside }
   STYLE_CHANGED: 'style:changed', // { id }
   STYLE_REQUEST: 'style:request', // { id }
   CAMERA_RECENTER: 'camera:recenter',
