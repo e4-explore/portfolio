@@ -10,8 +10,14 @@ export const surfaceVertex = /* glsl */ `
 varying vec3 vNormalW;
 varying vec3 vPosW;
 varying vec3 vViewDirW;
+#ifdef USE_MAP
+  varying vec2 vMapUv; // base-colour texture (characters); props keep vertex colour
+#endif
 
 void main() {
+  #ifdef USE_MAP
+    vMapUv = uv;
+  #endif
   #include <color_vertex>
   #include <beginnormal_vertex>
   #include <skinbase_vertex>
@@ -50,6 +56,21 @@ uniform float uZoom;
 varying vec3 vNormalW;
 varying vec3 vPosW;
 varying vec3 vViewDirW;
+
+#ifdef USE_MAP
+  uniform sampler2D map; // sRGB texture: the GPU decodes to linear on sampling
+  varying vec2 vMapUv;
+#endif
+
+// Unlit base colour: the texture when the material variant has one (see
+// StyleManager.#surfaceFor), otherwise vertex/instance colour. Styles do all lighting.
+vec3 surfaceBase() {
+  #ifdef USE_MAP
+    return texture2D(map, vMapUv).rgb;
+  #else
+    return vColor.rgb;
+  #endif
+}
 
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 

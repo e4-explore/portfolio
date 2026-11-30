@@ -1,9 +1,10 @@
-import { BufferGeometry, InstancedMesh, Mesh } from 'three';
+import { BufferGeometry, InstancedMesh, Mesh, SkinnedMesh } from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { EventBus, Events } from '../core/EventBus.js';
 import { GameState } from '../core/GameState.js';
 import { STYLE } from '../core/Constants.js';
 import { STYLE_FACTORIES } from './index.js';
+import { createMapVariant } from './shared/materials.js';
 
 // Owns every style instance and every "styleable" mesh. Switching style is just
 // reassigning one shared material per role (surface / ground / outline), toggling the
@@ -18,6 +19,7 @@ export class StyleManager {
     this.byId = new Map(this.styles.map((s) => [s.id, s]));
     this.entries = [];
     this.outlineGeoCache = new WeakMap();
+    this.mapVariants = new Map(); // `${styleId}|${texture.uuid}` → textured surface material
     this.current = null;
 
     EventBus.on(Events.STYLE_REQUEST, ({ id }) => this.setStyle(id));
@@ -26,10 +28,11 @@ export class StyleManager {
   /**
    * Make a mesh follow the active style.
    * @param {Mesh|InstancedMesh} mesh
-   * @param {{ outline?: boolean, ground?: boolean }} opts
+   * @param {{ outline?: boolean, ground?: boolean, map?: import('three').Texture|null }} opts
+   *   `map`: base-colour texture (e.g. a glTF character). Without it, vertex colour is used.
    */
-  register(mesh, { outline = true, ground = false } = {}) {
-    const entry = { mesh, ground, outlineMesh: null };
+  register(mesh, { outline = true, ground = false, map = null } = {}) {
+    const entry = { mesh, ground, map, outlineMesh: null };
     if (outline) entry.outlineMesh = this.#createOutlineMesh(mesh);
     this.entries.push(entry);
     if (this.current) this.#apply(entry, this.current);
@@ -79,17 +82,34 @@ export class StyleManager {
   }
 
   #apply(entry, style) {
-    entry.mesh.material = entry.ground ? style.ground : style.surface;
+    entry.mesh.material = entry.ground ? style.ground : this.#surfaceFor(style, entry.map);
     if (entry.outlineMesh) {
       entry.outlineMesh.visible = !!style.outline;
       if (style.outline) entry.outlineMesh.material = style.outline;
     }
   }
 
+  // One cached textured variant per (style, texture); created lazily, compiled by precompileAll.
+  #surfaceFor(style, map) {
+    if (!map) return style.surface;
+    const key = `${style.id}|${map.uuid}`;
+    let mat = this.mapVariants.get(key);
+    if (!mat) {
+      mat = createMapVariant(style.surface, map);
+      this.mapVariants.set(key, mat);
+    }
+    return mat;
+  }
+
   #createOutlineMesh(mesh) {
     const geo = this.#outlineGeometry(mesh.geometry);
     let hull;
-    if (mesh.isInstancedMesh) {
+    if (mesh.isSkinnedMesh) {
+      // Same skeleton + bind matrix as the source, so the hull deforms with the animation.
+      hull = new SkinnedMesh(geo);
+      hull.bindMode = mesh.bindMode;
+      hull.bind(mesh.skeleton, mesh.bindMatrix);
+    } else if (mesh.isInstancedMesh) {
       hull = new InstancedMesh(geo, undefined, mesh.count);
       hull.instanceMatrix = mesh.instanceMatrix; // share the buffer: zero extra upload
       hull.count = mesh.count;
@@ -110,6 +130,12 @@ export class StyleManager {
     if (cached) return cached;
     const g = new BufferGeometry();
     g.setAttribute('position', src.getAttribute('position').clone());
+    // Skinned: keep joints/weights so the hull can follow the skeleton. Welding still works,
+    // because the copies at UV seams carry identical skin data.
+    for (const name of ['skinIndex', 'skinWeight']) {
+      const a = src.getAttribute(name);
+      if (a) g.setAttribute(name, a.clone());
+    }
     if (src.index) g.setIndex(src.index.clone());
     const welded = mergeVertices(g, 1e-4);
     welded.computeVertexNormals();
@@ -120,5 +146,7 @@ export class StyleManager {
 
   dispose() {
     this.styles.forEach((s) => s.dispose());
+    this.mapVariants.forEach((m) => m.dispose());
+    this.mapVariants.clear();
   }
 }

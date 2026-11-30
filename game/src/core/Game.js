@@ -32,7 +32,14 @@ export class Game {
 
     this.level = new LevelBuilder({ scene: this.scene, styles: this.styles });
     this.level.build();
-    this.player = new Player({ scene: this.scene, styles: this.styles });
+    this.player = new Player({
+      scene: this.scene,
+      styles: this.styles,
+      loadAssets: () => this.getAssets(),
+      // The character brings new shader variants (skinned + textured): compile them all
+      // now rather than stalling on the first switch to each style.
+      onModelReady: () => this.styles.precompileAll(),
+    });
 
     this.input = new InputSystem({
       canvas: this.renderer.domElement,

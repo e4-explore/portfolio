@@ -15,6 +15,23 @@ export function createSurfaceMaterial({ name, fragmentShader, uniforms = {}, def
   });
 }
 
+/**
+ * A textured copy of a style's surface material. A material can only hold one texture,
+ * so each (style, texture) pair needs its own material, but every uniform is shared
+ * *by reference* with the style's material, so the tweak panel still drives both.
+ */
+export function createMapVariant(surface, map) {
+  return new ShaderMaterial({
+    name: `${surface.name}+map`,
+    vertexShader: surface.vertexShader,
+    fragmentShader: surface.fragmentShader,
+    uniforms: { ...surface.uniforms, map: { value: map } },
+    defines: { ...surface.defines, USE_MAP: '' },
+    vertexColors: false,
+    side: surface.side,
+  });
+}
+
 export function createOutlineMaterial({ color = 0x000000, thickness = 2, wobble = 0, boil = 0, lightWeight = 0 } = {}) {
   return new ShaderMaterial({
     name: 'Outline',

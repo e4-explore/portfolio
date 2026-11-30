@@ -49,9 +49,9 @@ Shared pieces in `styles/shared/`:
 
 ## Performance decisions
 
-- **One material per style for the whole scene.** Base colour comes from vertex or instance colour (`level/geometry.js → paint()`), so switching style reassigns about three shared materials. Shader programs are precompiled for every style at startup, including the variants that render into the offscreen target, so switching never stalls.
+- **One material per style for the whole scene.** Props and tiles take base colour from vertex or instance colour (`level/geometry.js → paint()`), so switching style reassigns about three shared materials. Textured meshes (the character) get a `USE_MAP` variant of the style's material, cached per (style, texture) in `StyleManager` and sharing every uniform by reference, so the tweak panel still drives them. Every style's shaders use `surfaceBase()` from `glsl.js` for base colour. Shader programs are precompiled for every style at startup and again once the character loads, including the variants that render into the offscreen target, so switching never stalls.
 - **Instancing.** 100 tiles plus about 80 trees, rocks and crates render in 5 instanced draws. Outline hulls share the same `instanceMatrix` buffer, so nothing is uploaded twice.
-- **Draw-call budget:** 100, flagged red in the stats panel. Current counts: Flat 13, Toon 24, Spider-Verse, Arcane and Hades 25. The placeholder character is 7 meshes (14 draws with outlines). A single skinned Blender mesh would be 2.
+- **Draw-call budget:** 100, flagged red in the stats panel. Current counts: Flat 8, Toon 14, Spider-Verse, Arcane and Hades 15. The character is 2 skinned meshes (body + outfit), so 2 draws, or 4 with outline hulls. Outline hulls for skinned meshes are `SkinnedMesh`es bound to the same skeleton.
 - **Fill rate.** Pixel ratio is capped at 2. Post-processing styles render offscreen at a pixel ratio of 1.5 with 4× MSAA, and that target only exists while such a style is active.
 - **Textures.** Everything is procedural and tiny today: a 256×1 ramp, a 128² brush texture and a 64² blob shadow. For real art, `level/AssetLoader.js` is set up for glTF with **meshopt/Draco + KTX2** and is lazy-loaded (a separate chunk, about 48 KB gzipped). Recommended pipeline:
   `npx @gltf-transform/cli optimize in.glb out.glb --compress meshopt --texture-compress ktx2`
@@ -70,6 +70,21 @@ src/
   styles/    one module per style + StyleManager + post/PostPipeline
   ui/        DebugPanel.js, StylePanel.js, ui.css
 ```
+
+## Character pipeline
+
+`public/assets/models/character.glb` is a rigged character built from a character sheet:
+
+1. **Source:** Meshy image-to-3D (multi-view: front, right, back; A-pose; private licence) from the sheet, imported into Blender 5.3.
+2. **Proportions:** head scaled to about 6.5 heads, hands +10 %, feet +8 %, with smooth falloffs.
+3. **Retopology:** UV seams welded, then Quadriflow (snapped to the source with nearest-surface shrinkwrap). The head is subdivided once for facial shape.
+4. **Texture:** UVs give the head about 2.5× the body's texel density. Base colour is baked from the source with an emission override (no lighting), then the hair is lightened, the teeth painted to lip colour (closed slight smile), and body shadows lifted.
+5. **Rig:** a game skeleton of 23 deform bones from a fitted Rigify `basic_human` metarig (no fingers), auto-weighted with at most 4 influences.
+6. **Outfit:** the suit is a separate mesh (jacket, trousers, shoes joined) generated from body regions, skinned by weight transfer, with a procedurally painted 1024² texture. Body faces under the outfit are deleted in the exported body, so each outfit ships with its own trimmed body. To swap clothes, swap the meshes and keep the skeleton, `AnimationMixer` and clips.
+7. **Animation:** keyed `Idle` (4 s loop) and `Walk` (0.87 s loop, measured at 1.995 m/s ground speed, which is `PLAYER.MODEL.WALK_CLIP_MPS`). In-game the walk's `timeScale` is synced to `PLAYER.SPEED`, and the mixer steps at 12 fps in styles with `animateOnTwos`.
+8. **Export:** glTF from Blender, then `npx @gltf-transform/cli optimize in.glb character.glb --compress meshopt --texture-compress webp --simplify false --instance false`. Simplify is off so the retopologised mesh isn't decimated again. Swap `webp` for `ktx2` once KTX-Software (`ktx`) is installed.
+
+Budget: 14.6k triangles (body 6.1k + outfit 8.5k), 2 materials, a 2048² body texture and a 1024² outfit texture, 591 KB on disk.
 
 ## Blender MCP (run on your own machine)
 
