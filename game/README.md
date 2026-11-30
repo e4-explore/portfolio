@@ -34,7 +34,7 @@ Each style is one file in `src/styles/`. It owns its fragment shader, uniforms, 
 | `HadesStyle.js` | Flat colour with one hard-edged cool shadow tone, its edge broken by painted noise. Deepest shadows fill solid with ink, short ink strokes run along the shadow edge, and there's a flat painted highlight and a hard saturated rim light. Heavy contours thicken on the shadow side, and a post pass inks depth breaks (e.g. an arm crossing the torso). The ground uses a darker, muted instance of the same shader so characters stand out. | Outlines and a post pass (5 depth taps) |
 | `FlatStyle.js` | Faceted lambert lighting with hemisphere ambient, no outline, no post. This is the baseline. | None |
 
-The contract (see `styles/index.js`): a factory returns `{ id, label, surface, ground, outline | null, post | null, controls, animateOnTwos, dispose }`. To add a fifth style, write a new file and add it to `STYLE_FACTORIES`.
+The contract (see `styles/index.js`): a factory returns `{ id, label, surface, ground, outline | null, post | null, controls, animateOnTwos, dispose }`. To add another style, write a new file and add it to `STYLE_FACTORIES`.
 
 Shared pieces in `styles/shared/`:
 - `glsl.js`: the vertex shader every style uses. It's built from three's own shader chunks, so it handles `InstancedMesh` and `SkinnedMesh` automatically, which means rigged Blender characters will work without changes. It also holds the inverted-hull outline shader, which keeps a constant pixel width at any zoom.
