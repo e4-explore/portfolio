@@ -23,13 +23,32 @@ game/docs/iterations/
 The split matters: `timeline.md` is regenerated whenever the script runs (for example when
 the chat continues), while `README.md` is your written story and is never overwritten.
 
+## How logs get written automatically
+
+Three pieces work together, in local and cloud sessions alike:
+
+1. **`.claude/hooks/session-start.sh`** (a Claude Code SessionStart hook in
+   `.claude/settings.json`) runs when any session starts. It enables the repo's git hooks
+   (`git config core.hooksPath .githooks`) and sets `DOCUMENT_ITERATIONS_TRANSCRIPT` to the
+   session's transcript for later git commands.
+2. **`.githooks/pre-commit`**: when a Claude session commits a change under `game/`, it
+   refreshes that chat's own log (`extract_chat.py --session <transcript>`) and adds it to
+   the same commit. The log then travels with the branch and its pull request, so work
+   merged on GitHub, including from cloud sessions whose transcripts never reach this Mac,
+   arrives documented. Commits you make from a terminal are left alone.
+3. **`.githooks/post-merge`**: after a merge into `main` (below).
+
+`DOCUMENT_ITERATIONS=0` before `git commit` or `git merge` skips one run. None of the
+hooks ever block a commit or a merge.
+
 ## Logs happen on every merge into main
 
-`.githooks/post-merge` runs after each merge into `main` (enabled per clone with
-`git config core.hooksPath .githooks`). It runs `extract_chat.py --merge`, which collects
+`.githooks/post-merge` runs after each merge into `main`. It runs `extract_chat.py --merge`, which collects
 every chat turn in this repo since the previous merge log (or, for the first one, since
 the previous `main` commit) plus the commits merged, and writes
-`game/docs/iterations/<date>-merge-<branch>/`. The README starts as a template marked
+`game/docs/iterations/<date>-merge-<branch>/`. Chats that already have their own log
+(from the pre-commit hook or by hand) aren't copied into it: their logs are refreshed and
+linked under "Chats with their own log". The README starts as a template marked
 "story not written yet", and the index flags it as "story to write".
 
 - A merge made locally and not yet pushed gets the log folded into the merge commit

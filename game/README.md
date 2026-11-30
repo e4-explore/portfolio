@@ -89,7 +89,9 @@ src/
 
 [`docs/iterations/`](docs/iterations/README.md) records how the game was built: prompts, every image Claude sent, the previews it checked, the artifacts it published, and a written story of the stages and decisions.
 
-- **Every merge into `main` is logged automatically.** `.githooks/post-merge` writes a log of all Claude Code chats since the previous merge, plus the merged commits. Enable it once per clone with `git config core.hooksPath .githooks`. Then ask Claude to "write the story" for the new log.
+- **Every merge into `main` is logged automatically.** `.githooks/post-merge` writes a log of all Claude Code chats since the previous merge, plus the merged commits. Then ask Claude to "write the story" for the new log.
+- **Claude sessions log themselves into their commits, cloud sessions included.** `.githooks/pre-commit` adds the session's chat log to any commit that changes `game/`, so a pull request merged on GitHub still brings its log.
+- Every Claude Code session turns the hooks on by itself (a SessionStart hook in `.claude/settings.json`). For your own terminal, run `git config core.hooksPath .githooks` once per clone.
 - **A single chat** can be logged on request: ask Claude to "document this chat", or run `python3 .claude/skills/document-iterations/scripts/extract_chat.py --list` from the repo root.
 
 The `document-iterations` skill in `.claude/skills/` has the details.

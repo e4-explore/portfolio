@@ -1,0 +1,40 @@
+#!/bin/sh
+# Add the current Claude Code chat's iteration log to commits that change the game, so the
+# log travels with the branch and its pull request (and is merged wherever the PR merges,
+# GitHub included). Covers cloud sessions, whose transcripts never reach the local machine.
+#
+# Runs only for commits made inside a Claude Code session: the SessionStart hook
+# (.claude/hooks/session-start.sh) sets DOCUMENT_ITERATIONS_TRANSCRIPT to that session's
+# transcript. Your own commits from a terminal are left alone.
+#
+# Skip once: DOCUMENT_ITERATIONS=0 git commit ...   Never blocks a commit.
+
+[ "${DOCUMENT_ITERATIONS:-1}" = "0" ] && exit 0
+transcript="${DOCUMENT_ITERATIONS_TRANSCRIPT:-}"
+[ -n "$transcript" ] && [ -f "$transcript" ] || exit 0
+
+gitdir=$(git rev-parse --git-dir) || exit 0
+[ -f "$gitdir/MERGE_HEAD" ] && exit 0            # merges are handled by post-merge
+
+# Only commits that change the game itself (not just its logs).
+git diff --cached --name-only | grep '^game/' | grep -qv '^game/docs/iterations/' || exit 0
+
+root=$(git rev-parse --show-toplevel) || exit 0
+script="$root/.claude/skills/document-iterations/scripts/extract_chat.py"
+[ -f "$script" ] && command -v python3 >/dev/null 2>&1 || exit 0
+
+cd "$root" || exit 0
+out=$(python3 "$script" --session "$transcript" 2>&1)
+if [ $? -ne 0 ]; then
+  echo "document-iterations: chat log skipped, the script failed:"
+  printf '%s\n' "$out" | tail -3
+  exit 0
+fi
+
+added=""
+for p in $(printf '%s\n' "$out" | sed -n 's/^@@add //p'); do
+  git add -- "$p" && added="$added $p"
+done
+folder=$(printf '%s\n' "$out" | sed -n 's/^  "folder": "\(.*\)",$/\1/p')
+[ -n "$folder" ] && echo "document-iterations: updated this chat's log in $folder (included in this commit)."
+exit 0
