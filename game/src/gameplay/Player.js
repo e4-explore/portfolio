@@ -47,10 +47,15 @@ export class Player {
     this.mixer = null;
 
     if (loadAssets) {
-      this.#loadModel(loadAssets).catch((err) => {
-        console.warn('[Player] character model failed to load; using the primitive fallback.', err);
-        this.#buildBody();
-      });
+      EventBus.emit(Events.PLAYER_MODEL, { status: 'loading' });
+      this.#loadModel(loadAssets).then(
+        () => EventBus.emit(Events.PLAYER_MODEL, { status: 'ready' }),
+        (err) => {
+          console.warn('[Player] character model failed to load; using the primitive fallback.', err);
+          EventBus.emit(Events.PLAYER_MODEL, { status: 'fallback', detail: err?.message ?? String(err) });
+          this.#buildBody();
+        },
+      );
     } else {
       this.#buildBody();
     }
@@ -105,7 +110,10 @@ export class Player {
   async #loadModel(loadAssets) {
     const M = PLAYER.MODEL;
     const assets = await loadAssets();
-    const gltf = await assets.loadModel(`${import.meta.env.BASE_URL}${M.URL}`);
+    // VITE_CHARACTER_URL lets a build point at another copy (the Artifact build uses a
+    // self-contained .json glTF, because artifacts don't serve .glb files).
+    const url = import.meta.env.VITE_CHARACTER_URL || M.URL;
+    const gltf = await assets.loadModel(`${import.meta.env.BASE_URL}${url}`);
     const model = gltf.scene;
 
     // Scale to HEIGHT_TILES. The glTF is authored facing +Z, which is what heading expects.
