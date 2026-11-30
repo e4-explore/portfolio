@@ -73,7 +73,12 @@ src/
 
 ## Iteration logs
 
-[`docs/iterations/`](docs/iterations/README.md) records how the game was built, one folder per chat: prompts, every image Claude sent, the previews it checked, the artifacts it published, and a written story of the stages and decisions. Generate one at the end of any chat that changes the game by asking Claude to "document this chat" (the `document-iterations` skill), or run `python3 .claude/skills/document-iterations/scripts/extract_chat.py --list` from the repo root.
+[`docs/iterations/`](docs/iterations/README.md) records how the game was built: prompts, every image Claude sent, the previews it checked, the artifacts it published, and a written story of the stages and decisions.
+
+- **Every merge into `main` is logged automatically.** `.githooks/post-merge` writes a log of all Claude Code chats since the previous merge, plus the merged commits. Enable it once per clone with `git config core.hooksPath .githooks`. Then ask Claude to "write the story" for the new log.
+- **A single chat** can be logged on request: ask Claude to "document this chat", or run `python3 .claude/skills/document-iterations/scripts/extract_chat.py --list` from the repo root.
+
+The `document-iterations` skill in `.claude/skills/` has the details.
 
 ## Presets and the published tuning page
 

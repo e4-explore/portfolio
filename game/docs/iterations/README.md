@@ -1,5 +1,5 @@
 # Iteration logs
 
-How the game was built, chat by chat: prompts, images, previews, artifacts and decisions. Generated with the `document-iterations` skill (`.claude/skills/document-iterations`).
+How the game was built: prompts, images, previews, artifacts and decisions. A log is written automatically for every merge into `main` (the `post-merge` hook in `.githooks/`), and on request for a single chat. Generated with the `document-iterations` skill (`.claude/skills/document-iterations`).
 
-- [Character sheet to rigged 3D model](2026-11-30-character-sheet-to-rigged-3d-model/README.md) · 2026-11-30 · 16 prompts · [timeline](2026-11-30-character-sheet-to-rigged-3d-model/timeline.md)
+- [Character sheet to rigged 3D model](2026-11-30-character-sheet-to-rigged-3d-model/README.md) · 2026-11-30 · chat · 1 chat, 19 prompts · [timeline](2026-11-30-character-sheet-to-rigged-3d-model/timeline.md)

@@ -1,6 +1,6 @@
 ---
 name: document-iterations
-description: Document how something was built in a Claude Code chat, from first prompt to finished result, as an iteration log in the repo, including every image Claude sent, the previews and screenshots it checked, every Artifact it published, the prompts, and the stage-by-stage decisions. Use this whenever the user asks to document, log, record, archive, write up or keep a history of a chat, its iterations, images, renders, screenshots or artifacts, or says to save "how we built this" or "the process" somewhere. Also use it at the end of any session that changed the game in `game/` (new art, styles, characters, mechanics), even if the user doesn't ask in those words, and offer it after a session that produced several images or artifacts.
+description: Document how something was built, from first prompt to finished result, as an iteration log in the repo, including every image Claude sent, the previews and screenshots it checked, every Artifact it published, the prompts, and the stage-by-stage decisions. A git hook writes a log automatically for every merge into main, covering all chats since the previous merge; this skill writes the story for those logs and documents single chats on request. Use it whenever a merge into main has just happened (the hook prints "document-iterations"), whenever a log's README still says "story not written yet", and whenever the user asks to document, log, record, archive, write up or keep a history of a chat, a merge, its iterations, images, renders, screenshots or artifacts, or says to save "how we built this" or "the process" somewhere.
 ---
 
 # Document iterations
@@ -22,6 +22,33 @@ game/docs/iterations/
 
 The split matters: `timeline.md` is regenerated whenever the script runs (for example when
 the chat continues), while `README.md` is your written story and is never overwritten.
+
+## Logs happen on every merge into main
+
+`.githooks/post-merge` runs after each merge into `main` (enabled per clone with
+`git config core.hooksPath .githooks`). It runs `extract_chat.py --merge`, which collects
+every chat turn in this repo since the previous merge log (or, for the first one, since
+the previous `main` commit) plus the commits merged, and writes
+`game/docs/iterations/<date>-merge-<branch>/`. The README starts as a template marked
+"story not written yet", and the index flags it as "story to write".
+
+- A merge made locally and not yet pushed gets the log folded into the merge commit
+  itself, with the same message and parents, so the merge message still decides whether
+  the auto-post to X runs.
+- A merge pulled from GitHub (a PR merged there) gets the log written but left
+  uncommitted, because rewriting a published commit would diverge from the remote.
+- `DOCUMENT_ITERATIONS=0 git merge …` skips one merge. The hook never fails a merge.
+
+When you see the hook's output after a merge, or find a log whose README still says
+"story not written yet", write the story (step 4) for that folder. Then commit it without
+disturbing the auto-post:
+- **Merge not pushed yet:** `git add` the README and run `git commit --amend --no-edit`.
+  The merge is finished by then, so amend works, and the merge keeps its own message.
+- **Merge already pushed:** commit the story on its own with `[skip post]` in the title
+  and push it as a separate push. The auto-post workflow only reads the last commit of
+  each push, so this skips the post for the docs commit only.
+
+Steps 1–2 below are for documenting a single chat by hand. For a merge log, start at step 3.
 
 ## 1. Pick the chat
 
@@ -69,8 +96,11 @@ included), so they can decide before the log lands in a repo that may be public.
 ## 4. Write the story (README.md)
 
 Read `timeline.md` (and `timeline.json` if you need detail). Then replace the README
-template with a narrative someone who wasn't in the chat can follow. Build it from what
-actually happened, not from the plan:
+template, including its "story not written yet" comment, with a narrative someone who
+wasn't in the chat can follow. A merge log can span several chats: tell one story of the
+merge, organised by stages of the work rather than by chat, and use its "Commits merged"
+list to tie the conversation to the code that landed. Build it from what actually
+happened, not from the plan:
 
 - **Summary:** what was asked, what came out, in three to five sentences.
 - **Stages:** group turns into the real phases of the work, for example "Environment

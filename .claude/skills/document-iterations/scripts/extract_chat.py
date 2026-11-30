@@ -1,7 +1,15 @@
 #!/usr/bin/env python3
-"""Turn a Claude Code chat transcript into an iteration log in the repo.
+"""Turn Claude Code chat transcripts into iteration logs in the repo.
 
-Reads ~/.claude/projects/<project>/<session>.jsonl (the chat's transcript) and writes:
+Two modes:
+
+  One chat      extract_chat.py --session current|<uuid>|<path>
+  One merge     extract_chat.py --merge --since-commit ORIG_HEAD --head HEAD
+                Every chat turn in this repo since the previous merge log (or since the
+                previous main commit, for the first one), plus the commits merged.
+                Run by the post-merge git hook in .githooks/; safe to run by hand.
+
+Each log is a folder:
 
   <out>/<date>-<slug>/
     timeline.md     generated: every turn, in order (prompt, images sent, previews,
@@ -14,24 +22,25 @@ Reads ~/.claude/projects/<project>/<session>.jsonl (the chat's transcript) and w
     artifacts/      a snapshot of each published Artifact page file, when small.
   <out>/README.md   index of all logs (rebuilt each run).
 
-Only the main thread is followed (rewound branches and subagent side-chains are
-skipped). Images come out of the transcript itself (base64), so they survive even
-after the original temp files are gone. Standard library only; uses macOS `sips`
-to cap image size when available.
+Transcripts live in ~/.claude/projects/<project>/<session>.jsonl. Only each chat's main
+thread is followed (rewound branches and subagent side-chains are skipped). Images
+come out of the transcript itself (base64), so they survive after temp files are
+gone. Standard library only; uses macOS `sips` to cap image size when available.
 
-Usage:
-  extract_chat.py --list                         # recent chats in this project
-  extract_chat.py --session current              # the newest chat (usually this one)
-  extract_chat.py --session <uuid|path> [--slug character-model] [--out game/docs/iterations]
-      [--previews all|none] [--include-user-images] [--max-px 1600]
-      [--exclude-tool claude-in-chrome] (repeatable; substring of the tool name)
+Other options:
+  --list                     recent chats in this project
+  --slug <name>              folder name after the date
+  --out game/docs/iterations
+  --previews all|none        none = only images Claude sent
+  --include-user-images      also copy images the user attached (off: personal material)
+  --exclude-tool <substr>    skip previews from matching tools (repeatable)
+  --max-px 1600              longest side for stored images (0 = keep)
 """
 import argparse
 import base64
 import datetime as dt
 import hashlib
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -45,8 +54,17 @@ MAX_SNAPSHOT_BYTES = 512 * 1024
 NOISY_TOOLS = ("ToolSearch", "update_plan", "wrap_up")
 
 
-def project_dir_for(cwd: Path) -> Path:
-    return Path.home() / ".claude" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(cwd.resolve()))
+# ---------- paths, time, transcripts ----------
+
+def mangle(path: Path) -> str:
+    return re.sub(r"[^A-Za-z0-9]", "-", str(path.resolve()))
+
+
+def project_dirs_for(repo: Path):
+    """This repo's transcript folder, plus folders of worktrees inside it."""
+    base = Path.home() / ".claude" / "projects"
+    name = mangle(repo)
+    return [p for p in base.glob(name + "*") if p.is_dir() and (p.name == name or p.name.startswith(name + "-"))]
 
 
 def find_repo_root(start: Path) -> Path:
@@ -55,6 +73,21 @@ def find_repo_root(start: Path) -> Path:
         if (q / ".git").exists():
             return q
     return p
+
+
+def parse_ts(ts):
+    if not ts:
+        return None
+    try:
+        t = dt.datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
+        return t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)
+    except ValueError:
+        return None
+
+
+def local_time(ts):
+    t = parse_ts(ts)
+    return t.astimezone().strftime("%Y-%m-%d %H:%M") if t else ""
 
 
 def load_rows(path: Path):
@@ -109,9 +142,12 @@ def main_thread(rows):
     return chain
 
 
-def list_sessions(pdir: Path, n=15):
-    files = sorted(pdir.glob("*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True)[:n]
-    for p in files:
+def all_transcripts(pdirs):
+    return sorted((p for d in pdirs for p in d.glob("*.jsonl")), key=lambda p: p.stat().st_mtime, reverse=True)
+
+
+def list_sessions(pdirs, n=15):
+    for p in all_transcripts(pdirs)[:n]:
         rows = load_rows(p)
         prompts = [d for d in rows if is_human_prompt(d)]
         first = prompt_text(prompts[0]["message"]["content"])[:70].replace("\n", " ") if prompts else ""
@@ -119,19 +155,20 @@ def list_sessions(pdir: Path, n=15):
         print(f"{p.stem}  {when}  {len(prompts):3d} prompts  {session_title(rows) or first!r}")
 
 
-def resolve_session(arg: str, pdir: Path) -> Path:
+def resolve_session(arg: str, pdirs) -> Path:
     if arg == "current":
-        files = sorted(pdir.glob("*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True)
+        files = all_transcripts(pdirs)
         if not files:
-            sys.exit(f"no transcripts in {pdir}")
+            sys.exit("no transcripts found for this repo")
         return files[0]
     p = Path(arg).expanduser()
     if p.exists():
         return p
-    cand = pdir / f"{arg}.jsonl"
-    if cand.exists():
-        return cand
-    sys.exit(f"session not found: {arg} (looked in {pdir})")
+    for d in pdirs:
+        cand = d / f"{arg}.jsonl"
+        if cand.exists():
+            return cand
+    sys.exit(f"session not found: {arg}")
 
 
 def slugify(s: str) -> str:
@@ -139,8 +176,15 @@ def slugify(s: str) -> str:
     return s[:48].strip("-") or "chat"
 
 
+def git(repo: Path, *args):
+    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+# ---------- extraction ----------
+
 def summarize_input(name, inp):
-    """Short human description of a tool call, used as a preview caption."""
+    """Short description of a tool call, used as a preview caption."""
     if not isinstance(inp, dict):
         return name
     for k in ("file_path", "path", "url", "target", "mode", "action"):
@@ -166,7 +210,6 @@ class Writer:
     def __init__(self, out: Path, max_px: int):
         self.out = out
         self.img_dir = out / "images"
-        self.img_dir.mkdir(parents=True, exist_ok=True)
         self.by_hash = {}
         self.max_px = max_px
         self.sips = shutil.which("sips")
@@ -176,6 +219,7 @@ class Writer:
         h = hashlib.sha1(data).hexdigest()
         if h in self.by_hash:
             return self.by_hash[h], False
+        self.img_dir.mkdir(parents=True, exist_ok=True)
         self.count += 1
         name = f"{self.count:03d}-{stem}.{ext}"
         path = self.img_dir / name
@@ -210,39 +254,40 @@ class Writer:
         return self._store(path.read_bytes(), path.suffix.lower().lstrip(".").replace("jpeg", "jpg"), stem)
 
 
-def extract(session: Path, out: Path, previews: str, include_user_images: bool, exclude: list, max_px: int):
+def collect(session: Path, w: Writer, opts, prefix="", since=None, until=None):
+    """One chat's turns (optionally only prompts in (since, until]), writing its images."""
     rows = load_rows(session)
-    chain = main_thread(rows)
     title = session_title(rows)
-    w = Writer(out, max_px)
-    (out / "artifacts").mkdir(exist_ok=True)
-
-    turns, cur = [], None
-    tool_uses = {}  # tool_use_id -> (name, input, turn)
+    turns, cur, n_seen = [], None, 0
+    tool_uses = {}
     branches = set()
+    art_dir = w.out / "artifacts"
 
-    def new_turn(d):
-        nonlocal cur
-        cur = {"n": len(turns) + 1, "time": d.get("timestamp"), "prompt": prompt_text(d["message"]["content"]),
-               "user_images": [], "sent": [], "previews": [], "artifacts": [], "notes": [], "reply": ""}
-        turns.append(cur)
-        if include_user_images and isinstance(d["message"]["content"], list):
-            for b in d["message"]["content"]:
-                if b.get("type") == "image":
-                    rel, _ = w.from_b64(b, f"t{cur['n']:02d}-from-you")
-                    if rel:
-                        cur["user_images"].append(rel)
-
-    for d in chain:
-        if d.get("gitBranch"):
-            branches.add(d["gitBranch"])
+    for d in main_thread(rows):
         if is_human_prompt(d):
-            new_turn(d)
+            n_seen += 1
+            t = parse_ts(d.get("timestamp"))
+            in_window = (since is None or (t and t > since)) and (until is None or (t and t <= until))
+            if not in_window:
+                cur = None
+                continue
+            cur = {"n": n_seen, "time": d.get("timestamp"), "prompt": prompt_text(d["message"]["content"]),
+                   "user_images": [], "sent": [], "previews": [], "artifacts": [], "notes": [], "reply": ""}
+            turns.append(cur)
+            if d.get("gitBranch"):
+                branches.add(d["gitBranch"])
+            if opts.include_user_images and isinstance(d["message"]["content"], list):
+                for b in d["message"]["content"]:
+                    if b.get("type") == "image":
+                        rel, _ = w.from_b64(b, f"{prefix}t{cur['n']:02d}-from-you")
+                        if rel:
+                            cur["user_images"].append(rel)
             continue
         if cur is None:
             continue
-        msg = d.get("message") or {}
-        content = msg.get("content")
+        if d.get("gitBranch"):
+            branches.add(d["gitBranch"])
+        content = (d.get("message") or {}).get("content")
         if d.get("type") == "assistant" and isinstance(content, list):
             for b in content:
                 if b.get("type") == "text" and b.get("text", "").strip():
@@ -253,7 +298,7 @@ def extract(session: Path, out: Path, previews: str, include_user_images: bool, 
                     if name == "SendUserFile":
                         for f in inp.get("files", []):
                             p = Path(f).expanduser()
-                            rel, _ = w.from_file(p, f"t{cur['n']:02d}-sent-{slugify(p.stem)}")
+                            rel, _ = w.from_file(p, f"{prefix}t{cur['n']:02d}-sent-{slugify(p.stem)}")
                             cur["sent"].append({"file": f, "image": rel, "caption": inp.get("caption", "")})
         elif d.get("type") == "user" and isinstance(content, list):
             for b in content:
@@ -276,73 +321,40 @@ def extract(session: Path, out: Path, previews: str, include_user_images: bool, 
                                "error": None if ok else text.strip().split("\n")[0][:300]}
                         fp = Path(inp["file_path"]) if inp.get("file_path") else None
                         if ok and fp and fp.exists() and fp.stat().st_size <= MAX_SNAPSHOT_BYTES:
-                            snap = out / "artifacts" / f"{slugify(fp.stem)}-v{art['version'] or 0}{fp.suffix}"
+                            art_dir.mkdir(parents=True, exist_ok=True)
+                            snap = art_dir / f"{prefix}{slugify(fp.stem)}-v{art['version'] or 0}{fp.suffix}"
                             shutil.copyfile(fp, snap)
                             art["snapshot"] = f"artifacts/{snap.name}"
                         turn["artifacts"].append(art)
                     continue
-                if previews == "none" or any(t in name for t in NOISY_TOOLS) or any(e in name for e in exclude):
+                if opts.previews == "none" or any(t in name for t in NOISY_TOOLS) or any(e in name for e in opts.exclude_tool):
                     continue
                 for x in blocks:
                     if x.get("type") == "image":
-                        rel, new = w.from_b64(x, f"t{turn['n']:02d}-{slugify(tool_label(name))}")
+                        rel, new = w.from_b64(x, f"{prefix}t{turn['n']:02d}-{slugify(tool_label(name))}")
                         if rel and new:
                             lines = [ln for ln in text.strip().split("\n") if ln.strip() and not ln.startswith("[Image")]
-                            cap = lines[0][:200] if lines else ""
                             turn["previews"].append({"image": rel, "tool": tool_label(name),
-                                                     "call": summarize_input(tool_label(name), inp), "note": cap})
-
+                                                     "call": summarize_input(tool_label(name), inp),
+                                                     "note": lines[0][:200] if lines else ""})
     for t in turns:
         t["reply"] = t["notes"][-1] if t["notes"] else ""
         t["notes"] = t["notes"][:-1]
-
-    first_time = turns[0]["time"] if turns else None
-    date = local_time(first_time)[:10] or dt.date.today().isoformat()
-    data = {"session": session.stem, "title": title, "date": date, "branches": sorted(branches),
-            "generated": dt.datetime.now().isoformat(timespec="seconds"), "turns": turns}
-    (out / "timeline.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
-    (out / "timeline.md").write_text(render_timeline(data), encoding="utf-8")
-    readme = out / "README.md"
-    if not readme.exists():
-        readme.write_text(render_story_template(data), encoding="utf-8")
-    return data, w.count
+    return {"session": session.stem, "title": title, "branches": sorted(branches), "turns": turns}
 
 
-def local_time(ts):
-    """Transcript timestamps are UTC ISO strings; show local time."""
-    if not ts:
-        return ""
-    try:
-        return dt.datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone().strftime("%Y-%m-%d %H:%M")
-    except ValueError:
-        return ts[:16].replace("T", " ")
-
+# ---------- rendering ----------
 
 def md_quote(text, limit=2500):
     t = text if len(text) <= limit else text[:limit] + " …"
     return "\n".join("> " + line if line.strip() else ">" for line in t.split("\n"))
 
 
-def render_timeline(data):
-    turns = data["turns"]
-    arts = [(t["n"], a) for t in turns for a in t["artifacts"]]
-    out = [f"# {data['title'] or 'Chat'}: timeline", "",
-           f"Session `{data['session']}` · {data['date']} · branch {', '.join(data['branches']) or 'n/a'} · "
-           f"{len(turns)} prompts · {sum(len(t['sent']) for t in turns)} images sent · "
-           f"{sum(len(t['previews']) for t in turns)} previews · {len(arts)} artifact publishes", "",
-           "Generated by the `document-iterations` skill from the chat transcript. Regenerating overwrites this file; "
-           "the story lives in [README.md](README.md).", ""]
-    if arts:
-        out += ["## Artifacts", "", "| Turn | Page | Version | Result |", "| --- | --- | --- | --- |"]
-        for n, a in arts:
-            page = f"[{Path(a['file_path'] or '').name or 'page'}]({a['url']})" if a["url"] else Path(a["file_path"] or "").name
-            res = "published" if a["ok"] else f"failed: {a['error'] or ''}"
-            snap = f" ([snapshot]({a['snapshot']}))" if a.get("snapshot") else ""
-            out.append(f"| {n} | {page}{snap} | {a['version'] or ''} | {res.replace('|', '/')} |")
-        out.append("")
-    for t in turns:
+def render_turns(chat, heading="##"):
+    out = []
+    for t in chat["turns"]:
         head = t["prompt"].split("\n")[0].lstrip("#").strip()[:90] or "(image only)"
-        out += [f"## Turn {t['n']} · {local_time(t['time'])} · {head}", "", md_quote(t["prompt"] or "(no text)"), ""]
+        out += [f"{heading} Turn {t['n']} · {local_time(t['time'])} · {head}", "", md_quote(t["prompt"] or "(no text)"), ""]
         for img in t["user_images"]:
             out += [f"![Attached by you]({img})", ""]
         if t["sent"]:
@@ -366,13 +378,65 @@ def render_timeline(data):
         if t["reply"]:
             out += ["**Claude's reply**", "", t["reply"], ""]
         out += ["---", ""]
+    return out
+
+
+def render_artifacts(data):
+    arts = [(c, t["n"], a) for c in data["chats"] for t in c["turns"] for a in t["artifacts"]]
+    if not arts:
+        return []
+    multi = len(data["chats"]) > 1
+    out = ["## Artifacts", "", f"| {'Chat | ' if multi else ''}Turn | Page | Version | Result |",
+           f"| {'--- | ' if multi else ''}--- | --- | --- | --- |"]
+    for c, n, a in arts:
+        page = f"[{Path(a['file_path'] or '').name or 'page'}]({a['url']})" if a["url"] else Path(a["file_path"] or "").name
+        res = "published" if a["ok"] else f"failed: {a['error'] or ''}"
+        snap = f" ([snapshot]({a['snapshot']}))" if a.get("snapshot") else ""
+        chat = f"{(c['title'] or c['session'][:8]).replace('|', '/')} | " if multi else ""
+        out.append(f"| {chat}{n} | {page}{snap} | {a['version'] or ''} | {res.replace('|', '/')} |")
+    return out + [""]
+
+
+def counts(data):
+    turns = [t for c in data["chats"] for t in c["turns"]]
+    return (len(turns), sum(len(t["sent"]) for t in turns), sum(len(t["previews"]) for t in turns),
+            sum(len(t["artifacts"]) for t in turns))
+
+
+def render_timeline(data):
+    n, sent, prev, arts = counts(data)
+    branches = sorted({b for c in data["chats"] for b in c["branches"]})
+    out = [f"# {data['title']}: timeline", ""]
+    if data["mode"] == "merge":
+        m = data["merge"]
+        tip = (m.get("second_parent") or m.get("commit") or "")[:7]
+        nc = len(data["chats"])
+        out += [f"Merge of `{m.get('branch') or tip}` (tip `{tip}`) into main · {local_time(data['since'])} → {local_time(data['until'])} · "
+                f"{nc} chat{'s' if nc != 1 else ''} · {n} prompts · {sent} images sent · {prev} previews · {arts} artifact publishes", ""]
+    else:
+        out += [f"Session `{data['chats'][0]['session']}` · {data['date']} · branch {', '.join(branches) or 'n/a'} · "
+                f"{n} prompts · {sent} images sent · {prev} previews · {arts} artifact publishes", ""]
+    out += ["Generated by the `document-iterations` skill from chat transcripts. Regenerating overwrites this file; "
+            "the story lives in [README.md](README.md).", ""]
+    if data["mode"] == "merge" and data.get("commits"):
+        out += ["## Commits merged", ""] + [f"- `{c['hash']}` {c['subject']}" for c in data["commits"]] + [""]
+    out += render_artifacts(data)
+    if data["mode"] == "merge":
+        for c in data["chats"]:
+            out += [f"## Chat: {c['title'] or c['session']}", "",
+                    f"Session `{c['session']}` · branch {', '.join(c['branches']) or 'n/a'} · {len(c['turns'])} prompts in this window", ""]
+            out += render_turns(c, heading="###")
+    else:
+        out += render_turns(data["chats"][0])
     return "\n".join(out)
 
 
 def render_story_template(data):
+    lead = (f"Merge into main, {local_time(data['since'])} → {local_time(data['until'])}"
+            if data["mode"] == "merge" else f"{data['date']} · session `{data['chats'][0]['session']}`")
     return "\n".join([
-        f"# {data['title'] or 'Chat'}", "",
-        f"{data['date']} · session `{data['session']}` · full turn-by-turn log: [timeline.md](timeline.md)", "",
+        f"# {data['title']}", "", f"{lead} · full turn-by-turn log: [timeline.md](timeline.md)", "",
+        "<!-- document-iterations: story not written yet. Ask Claude to \"write the story for this iteration log\". -->", "",
         "## Summary", "", "_What we set out to do and where it ended up._", "",
         "## Stages", "", "_One section per stage: goal, what changed, key images, decisions and dead ends._", "",
         "## Final result", "", "", "## Open questions and next steps", "", ""])
@@ -387,46 +451,141 @@ def rebuild_index(root: Path):
                 j = json.loads(tj.read_text(encoding="utf-8"))
             except json.JSONDecodeError:
                 continue
-            logs.append(f"- [{j.get('title') or d.name}]({d.name}/README.md) · {j.get('date')} · "
-                        f"{len(j.get('turns', []))} prompts · [timeline]({d.name}/timeline.md)")
+            chats = j.get("chats") or [{"turns": j.get("turns", [])}]
+            n = sum(len(c.get("turns", [])) for c in chats)
+            kind = "merge" if j.get("mode") == "merge" else "chat"
+            pending = "story to write" if "story not written yet" in (d / "README.md").read_text(encoding="utf-8", errors="ignore") else ""
+            logs.append(f"- [{j.get('title') or d.name}]({d.name}/README.md) · {j.get('date')} · {kind} · "
+                        f"{len(chats)} chat{'s' if len(chats) != 1 else ''}, {n} prompts · [timeline]({d.name}/timeline.md)"
+                        f"{' · ' + pending if pending else ''}")
     (root / "README.md").write_text("\n".join(
-        ["# Iteration logs", "", "How the game was built, chat by chat: prompts, images, previews, artifacts and decisions. "
-         "Generated with the `document-iterations` skill (`.claude/skills/document-iterations`).", "", *logs, ""]), encoding="utf-8")
+        ["# Iteration logs", "",
+         "How the game was built: prompts, images, previews, artifacts and decisions. A log is written automatically "
+         "for every merge into `main` (the `post-merge` hook in `.githooks/`), and on request for a single chat. "
+         "Generated with the `document-iterations` skill (`.claude/skills/document-iterations`).", "", *logs, ""]),
+        encoding="utf-8")
+
+
+def write_log(out: Path, data):
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "timeline.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
+    (out / "timeline.md").write_text(render_timeline(data), encoding="utf-8")
+    readme = out / "README.md"
+    if not readme.exists():
+        readme.write_text(render_story_template(data), encoding="utf-8")
+
+
+# ---------- modes ----------
+
+def do_chat(a, repo, pdirs, root):
+    session = resolve_session(a.session, pdirs)
+    rows = load_rows(session)
+    first = next((d for d in rows if is_human_prompt(d)), None)
+    date = local_time((first or {}).get("timestamp"))[:10] or dt.date.today().isoformat()
+    title = session_title(rows) or (prompt_text(first["message"]["content"])[:60] if first else session.stem)
+    out = root / f"{date}-{a.slug or slugify(title)}"
+    w = Writer(out, a.max_px)
+    chat = collect(session, w, a)
+    data = {"mode": "chat", "title": title, "date": date, "generated": dt.datetime.now().isoformat(timespec="seconds"),
+            "chats": [chat], "turns": chat["turns"], "session": chat["session"], "branches": chat["branches"]}
+    write_log(out, data)
+    return out, data, w.count
+
+
+def merge_info(repo, head):
+    commit = git(repo, "rev-parse", head)
+    subject = git(repo, "log", "-1", "--format=%s", commit)
+    second = git(repo, "rev-parse", "-q", "--verify", f"{commit}^2")
+    m = (re.match(r"Merge (?:branch '([^']+)'|pull request #\d+ from [^/\s]+/(\S+)|([\w./-]+):)", subject) or None)
+    branch = next((g for g in (m.groups() if m else ()) if g), None)
+    if not branch and second:
+        branch = git(repo, "name-rev", "--name-only", "--exclude=tags/*", second).split("~")[0].split("^")[0]
+    return {"commit": commit, "subject": subject, "branch": branch or None, "second_parent": second or None}
+
+
+def do_merge(a, repo, pdirs, root):
+    since_commit = git(repo, "rev-parse", a.since_commit)
+    if not since_commit:
+        sys.exit(f"unknown commit: {a.since_commit}")
+    info = merge_info(repo, a.head)
+    # Already documented (e.g. the hook ran twice for the same merge)?
+    prev_untils = []
+    for tj in root.glob("*/timeline.json"):
+        try:
+            j = json.loads(tj.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            continue
+        if j.get("mode") != "merge":
+            continue
+        jm = j.get("merge", {})
+        # Parents survive the hook's amend (which adds the log), so match on them.
+        same = (jm.get("second_parent") == info["second_parent"]) if info["second_parent"] else (jm.get("commit") == info["commit"])
+        if jm.get("parent") == since_commit and same:
+            print(json.dumps({"ok": True, "skipped": "already documented", "folder": str(tj.parent.relative_to(repo))}))
+            return None, None, 0
+        if parse_ts(j.get("until")):
+            prev_untils.append(parse_ts(j["until"]))
+    # Window: since the last merge log; for the first one, since the previous main commit.
+    since = max(prev_untils) if prev_untils else parse_ts(git(repo, "show", "-s", "--format=%cI", since_commit))
+    until = dt.datetime.now(dt.timezone.utc)
+    commits = [dict(zip(("hash", "subject"), line.split(" ", 1)))
+               for line in git(repo, "log", "--no-merges", "--format=%h %s", f"{since_commit}..{info['commit']}").splitlines() if " " in line]
+
+    date = until.astimezone().strftime("%Y-%m-%d")
+    title = f"Merge: {info['branch'] or info['subject']}"
+    out = root / f"{date}-{a.slug or 'merge-' + slugify(info['branch'] or info['subject'])}"
+    if out.exists() and not (out / "timeline.json").exists():
+        out = out.with_name(out.name + "-" + info["commit"][:7])
+    w = Writer(out, a.max_px)
+    chats = []
+    candidates = [p for p in all_transcripts(pdirs) if since is None or
+                  dt.datetime.fromtimestamp(p.stat().st_mtime, dt.timezone.utc) > since]
+    for i, p in enumerate(sorted(candidates, key=lambda p: p.stat().st_mtime)):
+        c = collect(p, w, a, prefix=f"c{i + 1}-", since=since, until=until)
+        if c["turns"]:
+            chats.append(c)
+    if not chats:
+        print(json.dumps({"ok": True, "skipped": "no chat activity since the last merge log",
+                          "since": since.isoformat() if since else None}))
+        return None, None, 0
+    data = {"mode": "merge", "title": title, "date": date, "generated": dt.datetime.now().isoformat(timespec="seconds"),
+            "since": since.isoformat() if since else None, "until": until.isoformat(),
+            "merge": {**info, "parent": since_commit},
+            "commits": commits, "chats": chats}
+    write_log(out, data)
+    return out, data, w.count
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--session", help="'current', a session uuid, or a .jsonl path")
+    ap.add_argument("--merge", action="store_true", help="document all chats since the last merge log")
+    ap.add_argument("--since-commit", default="ORIG_HEAD", help="merge mode: main before the merge")
+    ap.add_argument("--head", default="HEAD", help="merge mode: the merge commit")
     ap.add_argument("--list", action="store_true", help="list recent chats in this project")
     ap.add_argument("--project-dir", help="transcript folder (default: derived from the repo path)")
     ap.add_argument("--out", default="game/docs/iterations", help="logs folder, relative to the repo root")
-    ap.add_argument("--slug", help="folder name after the date (default: from the chat title)")
+    ap.add_argument("--slug", help="folder name after the date")
     ap.add_argument("--previews", choices=["all", "none"], default="all")
-    ap.add_argument("--include-user-images", action="store_true", help="also copy images you attached")
+    ap.add_argument("--include-user-images", action="store_true", help="also copy images the user attached")
     ap.add_argument("--exclude-tool", action="append", default=[], help="skip previews from tools whose name contains this")
     ap.add_argument("--max-px", type=int, default=1600, help="longest side for stored images (0 = keep)")
     a = ap.parse_args()
 
     repo = find_repo_root(Path.cwd())
-    pdir = Path(a.project_dir).expanduser() if a.project_dir else project_dir_for(repo)
-    if a.list or not a.session:
-        list_sessions(pdir)
+    pdirs = [Path(a.project_dir).expanduser()] if a.project_dir else project_dirs_for(repo)
+    if a.list or not (a.session or a.merge):
+        list_sessions(pdirs)
         return
-    session = resolve_session(a.session, pdir)
-    rows = load_rows(session)
-    first = next((d for d in rows if is_human_prompt(d)), None)
-    date = local_time((first or {}).get("timestamp"))[:10] or dt.date.today().isoformat()
-    slug = a.slug or slugify(session_title(rows) or (prompt_text(first["message"]["content"])[:60] if first else session.stem))
     root = repo / a.out
-    out = root / f"{date}-{slug}"
-    out.mkdir(parents=True, exist_ok=True)
-    data, n_img = extract(session, out, a.previews, a.include_user_images, a.exclude_tool, a.max_px)
+    root.mkdir(parents=True, exist_ok=True)
+    out, data, n_img = do_merge(a, repo, pdirs, root) if a.merge else do_chat(a, repo, pdirs, root)
+    if out is None:
+        return
     rebuild_index(root)
-    print(json.dumps({"ok": True, "folder": str(out.relative_to(repo)), "prompts": len(data["turns"]),
-                      "images_written": n_img,
-                      "sent": sum(len(t["sent"]) for t in data["turns"]),
-                      "previews": sum(len(t["previews"]) for t in data["turns"]),
-                      "artifacts": sum(len(t["artifacts"]) for t in data["turns"]),
+    n, sent, prev, arts = counts(data)
+    print(json.dumps({"ok": True, "folder": str(out.relative_to(repo)), "chats": len(data["chats"]), "prompts": n,
+                      "images_written": n_img, "sent": sent, "previews": prev, "artifacts": arts,
                       "story": str((out / "README.md").relative_to(repo))}, indent=2))
 
 
