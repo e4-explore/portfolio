@@ -41,3 +41,15 @@ export function worldToTile(wx, wz, WORLD) {
 export function inBounds(x, z, WORLD) {
   return x >= 0 && z >= 0 && x < WORLD.TILES_X && z < WORLD.TILES_Z;
 }
+
+/** House plan feet → world units (y untouched). */
+export function ftToWorld(x, z, HOUSE, out) {
+  out.x = (x - HOUSE.ORIGIN_FT.x) * HOUSE.FT;
+  out.z = (z - HOUSE.ORIGIN_FT.z) * HOUSE.FT;
+  return out;
+}
+
+/** World units → house plan feet. */
+export function worldToFt(wx, wz, HOUSE) {
+  return { x: wx / HOUSE.FT + HOUSE.ORIGIN_FT.x, z: wz / HOUSE.FT + HOUSE.ORIGIN_FT.z };
+}

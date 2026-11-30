@@ -137,7 +137,9 @@ def main_thread(rows):
     while last is not None and last["uuid"] not in seen:
         seen.add(last["uuid"])
         chain.append(last)
-        last = by_uuid.get(last.get("parentUuid"))
+        # A compacted (summarised) chat restarts with parentUuid None; logicalParentUuid
+        # links back to the pre-summary turns, so the log keeps the whole conversation.
+        last = by_uuid.get(last.get("parentUuid")) or by_uuid.get(last.get("logicalParentUuid"))
     chain.reverse()
     return chain
 

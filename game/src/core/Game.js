@@ -1,11 +1,14 @@
 import { NoToneMapping, Scene, SRGBColorSpace, Timer, WebGLRenderer } from 'three';
 import { EventBus, Events } from './EventBus.js';
-import { IS_TOUCH } from './Constants.js';
+import { HOUSE, IS_TOUCH, WORLD } from './Constants.js';
 import { GameState } from './GameState.js';
 import { CameraRig } from '../systems/CameraRig.js';
 import { InputSystem } from '../systems/InputSystem.js';
 import { AdaptiveResolution } from '../systems/AdaptiveResolution.js';
 import { LevelBuilder } from '../level/LevelBuilder.js';
+import { House } from '../level/House.js';
+import { worldToFt } from '../level/geometry.js';
+import { NavGrid } from '../systems/NavGrid.js';
 import { Player } from '../gameplay/Player.js';
 import { PostPipeline } from '../styles/post/PostPipeline.js';
 import { StyleManager } from '../styles/StyleManager.js';
@@ -30,11 +33,21 @@ export class Game {
     this.post = new PostPipeline(this.renderer);
     this.styles = new StyleManager({ scene: this.scene, renderer: this.renderer, camera: this.rig.camera, post: this.post });
 
-    this.level = new LevelBuilder({ scene: this.scene, styles: this.styles });
+    // Walking grid covers the lawn, in house-plan feet.
+    const halfX = (WORLD.TILES_X * WORLD.TILE_SIZE) / 2;
+    const halfZ = (WORLD.TILES_Z * WORLD.TILE_SIZE) / 2;
+    const lo = worldToFt(-halfX, -halfZ, HOUSE);
+    const hi = worldToFt(halfX, halfZ, HOUSE);
+    this.nav = new NavGrid({ minX: lo.x, minZ: lo.z, maxX: hi.x, maxZ: hi.z });
+
+    this.level = new LevelBuilder({ scene: this.scene, styles: this.styles, nav: this.nav });
     this.level.build();
+    this.house = new House({ scene: this.scene, styles: this.styles, nav: this.nav });
+    this.house.build();
     this.player = new Player({
       scene: this.scene,
       styles: this.styles,
+      nav: this.nav,
       loadAssets: () => this.getAssets(),
       // The character brings new shader variants (skinned + textured): compile them all
       // now rather than stalling on the first switch to each style.
@@ -55,6 +68,7 @@ export class Game {
     EventBus.on(Events.STYLE_CHANGED, () => this.adaptive.reset());
 
     EventBus.on(Events.CAMERA_RECENTER, () => this.rig.centerOn(this.player.position));
+    this.rig.centerOn(this.player.position);
 
     this.#resize();
     window.addEventListener('resize', () => this.#resize());
@@ -87,6 +101,7 @@ export class Game {
 
     this.input.update(dt);
     this.player.update(dt, t, this.styles.current.animateOnTwos);
+    this.house.update(dt, this.player.position);
 
     this.renderer.info.reset();
     this.post.render(this.scene, this.rig.camera);
