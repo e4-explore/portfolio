@@ -35,14 +35,16 @@ if [ -z "$folder" ]; then
   exit 0
 fi
 
-index="$(dirname "$folder")/README.md"
 is_merge_commit=$(git rev-parse -q --verify HEAD^2 >/dev/null && echo yes)
 on_remote=$(git branch -r --contains HEAD 2>/dev/null | head -1)
 
 if [ -n "$is_merge_commit" ] && [ -z "$on_remote" ]; then
   # `git commit --amend` refuses while the merge is still being finalised, so rebuild
-  # the merge commit with plumbing: same parents, message and author; tree + the log.
-  if git add -- "$folder" "$index" && tree=$(git write-tree); then
+  # the merge commit with plumbing: same parents, message and author; tree + the logs
+  # (this merge's log, any per-chat logs it refreshed, and the index).
+  staged=yes
+  for p in $(printf '%s\n' "$out" | sed -n 's/^@@add //p'); do git add -- "$p" || staged=; done
+  if [ -n "$staged" ] && tree=$(git write-tree); then
     parents=""
     for p in $(git log -1 --format=%P HEAD); do parents="$parents -p $p"; done
     # shellcheck disable=SC2086  # $parents is a list of -p flags

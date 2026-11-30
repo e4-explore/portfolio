@@ -410,9 +410,10 @@ def render_timeline(data):
     if data["mode"] == "merge":
         m = data["merge"]
         tip = (m.get("second_parent") or m.get("commit") or "")[:7]
-        nc = len(data["chats"])
+        nc, nl = len(data["chats"]), len(data.get("linked") or [])
+        linked = f" (+{nl} with their own log)" if nl else ""
         out += [f"Merge of `{m.get('branch') or tip}` (tip `{tip}`) into main · {local_time(data['since'])} → {local_time(data['until'])} · "
-                f"{nc} chat{'s' if nc != 1 else ''} · {n} prompts · {sent} images sent · {prev} previews · {arts} artifact publishes", ""]
+                f"{nc} chat{'s' if nc != 1 else ''}{linked} · {n} prompts · {sent} images sent · {prev} previews · {arts} artifact publishes", ""]
     else:
         out += [f"Session `{data['chats'][0]['session']}` · {data['date']} · branch {', '.join(branches) or 'n/a'} · "
                 f"{n} prompts · {sent} images sent · {prev} previews · {arts} artifact publishes", ""]
@@ -420,6 +421,10 @@ def render_timeline(data):
             "the story lives in [README.md](README.md).", ""]
     if data["mode"] == "merge" and data.get("commits"):
         out += ["## Commits merged", ""] + [f"- `{c['hash']}` {c['subject']}" for c in data["commits"]] + [""]
+    if data.get("linked"):
+        out += ["## Chats with their own log", ""] + [
+            f"- [{c['title'] or c['session']}](../{c['folder']}/README.md) ([timeline](../{c['folder']}/timeline.md))"
+            for c in data["linked"]] + [""]
     out += render_artifacts(data)
     if data["mode"] == "merge":
         for c in data["chats"]:
@@ -478,12 +483,32 @@ def write_log(out: Path, data):
 # ---------- modes ----------
 
 def do_chat(a, repo, pdirs, root):
-    session = resolve_session(a.session, pdirs)
+    return chat_log(resolve_session(a.session, pdirs), root, a)
+
+
+def chat_logs_by_session(root: Path):
+    """session id -> folder of its single-chat log, for chats that already have one."""
+    found = {}
+    for tj in root.glob("*/timeline.json"):
+        try:
+            j = json.loads(tj.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            continue
+        if j.get("mode", "chat") == "chat":
+            sid = j.get("session") or ((j.get("chats") or [{}])[0].get("session"))
+            if sid:
+                found[sid] = tj.parent
+    return found
+
+
+def chat_log(session: Path, root: Path, a, out: Path = None):
     rows = load_rows(session)
     first = next((d for d in rows if is_human_prompt(d)), None)
     date = local_time((first or {}).get("timestamp"))[:10] or dt.date.today().isoformat()
     title = session_title(rows) or (prompt_text(first["message"]["content"])[:60] if first else session.stem)
-    out = root / f"{date}-{a.slug or slugify(title)}"
+    if out is None:
+        # Keep writing to the chat's existing log folder, even if its title changed since.
+        out = chat_logs_by_session(root).get(session.stem) or root / f"{date}-{a.slug or slugify(title)}"
     w = Writer(out, a.max_px)
     chat = collect(session, w, a)
     data = {"mode": "chat", "title": title, "date": date, "generated": dt.datetime.now().isoformat(timespec="seconds"),
@@ -537,21 +562,29 @@ def do_merge(a, repo, pdirs, root):
     if out.exists() and not (out / "timeline.json").exists():
         out = out.with_name(out.name + "-" + info["commit"][:7])
     w = Writer(out, a.max_px)
-    chats = []
+    chats, linked = [], []
+    logged = chat_logs_by_session(root)
     candidates = [p for p in all_transcripts(pdirs) if since is None or
                   dt.datetime.fromtimestamp(p.stat().st_mtime, dt.timezone.utc) > since]
     for i, p in enumerate(sorted(candidates, key=lambda p: p.stat().st_mtime)):
+        if p.stem in logged:
+            # This chat has its own log (written by the pre-commit hook or by hand): refresh it
+            # and link to it rather than copying its turns into the merge log too.
+            folder, cdata, _ = chat_log(p, root, a, out=logged[p.stem])
+            if any(t for t in cdata["chats"][0]["turns"] if (lambda ts: ts and ts > since)(parse_ts(t["time"]))):
+                linked.append({"session": p.stem, "title": cdata["title"], "folder": folder.name})
+            continue
         c = collect(p, w, a, prefix=f"c{i + 1}-", since=since, until=until)
         if c["turns"]:
             chats.append(c)
-    if not chats:
+    if not chats and not linked:
         print(json.dumps({"ok": True, "skipped": "no chat activity since the last merge log",
                           "since": since.isoformat() if since else None}))
         return None, None, 0
     data = {"mode": "merge", "title": title, "date": date, "generated": dt.datetime.now().isoformat(timespec="seconds"),
             "since": since.isoformat() if since else None, "until": until.isoformat(),
             "merge": {**info, "parent": since_commit},
-            "commits": commits, "chats": chats}
+            "commits": commits, "chats": chats, "linked": linked}
     write_log(out, data)
     return out, data, w.count
 
@@ -583,6 +616,9 @@ def main():
     if out is None:
         return
     rebuild_index(root)
+    # Paths the git hooks should stage, one per line, ahead of the JSON summary.
+    for p in [out, *[root / c["folder"] for c in data.get("linked", [])], root / "README.md"]:
+        print(f"@@add {p.relative_to(repo)}")
     n, sent, prev, arts = counts(data)
     print(json.dumps({"ok": True, "folder": str(out.relative_to(repo)), "chats": len(data["chats"]), "prompts": n,
                       "images_written": n_img, "sent": sent, "previews": prev, "artifacts": arts,
