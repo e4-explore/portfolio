@@ -38,7 +38,7 @@ uniform vec3 uKeyDir;    // Arcane's own key: side light, not the scene's fronta
 uniform float uExposure;
 
 void main() {
-  vec3 base = vColor.rgb;
+  vec3 base = surfaceBase();
   vec3 n = normalize(vNormalW);
   vec3 l = normalize(uKeyDir);
   vec3 v = normalize(vViewDirW);

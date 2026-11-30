@@ -34,7 +34,7 @@ uniform float uSaturation;
 uniform float uValue;
 
 void main() {
-  vec3 base = vColor.rgb;
+  vec3 base = surfaceBase();
   vec3 n = normalize(vNormalW);
   vec3 l = normalize(uLightDir);
   vec3 v = normalize(vViewDirW);

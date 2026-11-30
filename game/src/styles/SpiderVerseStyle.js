@@ -19,7 +19,7 @@ uniform float uHatchStrength;
 uniform float uHighlight;    // flat highlight boost on the lit side
 
 void main() {
-  vec3 base = vColor.rgb;
+  vec3 base = surfaceBase();
   vec3 n = normalize(vNormalW);
   vec3 l = normalize(uLightDir);
   float ndl = max(dot(n, l), 0.0);

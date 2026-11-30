@@ -36,7 +36,9 @@ export const CAMERA = {
 };
 
 export const PLAYER = {
-  SPEED: 2.6, // tiles / second
+  // Tiles / second. Was 2.6, but at 1.3 tiles tall that is ~3.8 m/s for a 1.9 m person (a jog).
+  // 1.6 is a brisk walk; the walk clip's playback rate is synced to whatever this is.
+  SPEED: 1.6,
   TURN_SPEED: 14, // rad / second (slerp factor)
   START_TILE: { x: 4, z: 5 },
   WALK_CYCLE_HZ: 2.2,
@@ -47,6 +49,18 @@ export const PLAYER = {
     shirt: 0x3f7cd9,
     pants: 0x2b2f45,
     hair: 0x3a2418,
+  },
+  // Rigged glTF character (Blender → gltf-transform; see README "Character pipeline").
+  // The primitive humanoid above is only the fallback if this fails to load.
+  MODEL: {
+    URL: 'assets/models/character.glb', // under public/, resolved against Vite's BASE_URL
+    HEIGHT_TILES: 1.3,
+    IDLE_CLIP: 'Idle',
+    WALK_CLIP: 'Walk',
+    // Ground speed the Walk clip was authored for, in model units (m) per second at
+    // playback rate 1: measured foot travel in Blender. timeScale = actual / this.
+    WALK_CLIP_MPS: 1.995,
+    BLEND_RATE: 8, // idle↔walk crossfade sharpness (damp lambda)
   },
 };
 

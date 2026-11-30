@@ -1,4 +1,6 @@
 import {
+  AnimationMixer,
+  Box3,
   CapsuleGeometry,
   CircleGeometry,
   DataTexture,
@@ -22,15 +24,16 @@ const _v = new Vector3();
 const TWOS_STEP = 1 / 12; // "animating on twos" at 24 fps = 12 poses / second
 
 /**
- * Placeholder humanoid built from primitives, with pivot groups for a procedural
- * walk cycle. Each part is a separate mesh (7 draw calls + 7 outline hulls); a real
- * Blender character exported as one SkinnedMesh would be 2 draw calls total and uses
- * the same style materials (the shared vertex shader supports skinning).
+ * The player character: a rigged glTF (body + outfit SkinnedMeshes, Idle/Walk clips)
+ * driven by an AnimationMixer, with click-to-move pathing, turning, a blob shadow and a
+ * click marker. If the model fails to load, it falls back to the primitive humanoid
+ * (7 meshes + procedural limb swing).
  */
 export class Player {
-  constructor({ scene, styles }) {
+  constructor({ scene, styles, loadAssets = null, onModelReady = null }) {
     this.scene = scene;
     this.styles = styles;
+    this.onModelReady = onModelReady;
     this.root = new Group();
     this.root.name = 'player';
     this.body = new Group(); // bobs while walking
@@ -41,8 +44,16 @@ export class Player {
     this.poseClock = 0;
     this.poseTime = 0;
     this.disposables = [];
+    this.mixer = null;
 
-    this.#buildBody();
+    if (loadAssets) {
+      this.#loadModel(loadAssets).catch((err) => {
+        console.warn('[Player] character model failed to load; using the primitive fallback.', err);
+        this.#buildBody();
+      });
+    } else {
+      this.#buildBody();
+    }
     this.#buildShadow();
     this.#buildMarker();
 
@@ -87,6 +98,44 @@ export class Player {
     this.#part(armGeo(), C.skin, this.armR);
     this.#part(legGeo(), C.pants, this.legL);
     this.#part(legGeo(), C.pants, this.legR);
+  }
+
+  async #loadModel(loadAssets) {
+    const M = PLAYER.MODEL;
+    const assets = await loadAssets();
+    const gltf = await assets.loadModel(`${import.meta.env.BASE_URL}${M.URL}`);
+    const model = gltf.scene;
+
+    // Scale to HEIGHT_TILES. The glTF is authored facing +Z, which is what heading expects.
+    const height = new Box3().setFromObject(model).getSize(_v).y;
+    this.modelScale = (M.HEIGHT_TILES * WORLD.TILE_SIZE) / height;
+    model.scale.setScalar(this.modelScale);
+
+    // Collect first: register() adds an outline hull as a child, which traverse would visit.
+    const meshes = [];
+    model.traverse((o) => o.isMesh && meshes.push(o));
+    meshes.forEach((o) => {
+      const map = o.material.map ?? null; // keep the albedo; the glTF material itself is replaced
+      o.material.dispose();
+      this.styles.register(o, { outline: true, map });
+      this.disposables.push(o.geometry);
+      if (map) this.disposables.push(map);
+    });
+    this.body.add(model);
+    this.model = model;
+
+    const clip = (name) => {
+      const c = gltf.animations.find((a) => a.name === name);
+      if (!c) throw new Error(`clip "${name}" missing from ${M.URL}`);
+      return c;
+    };
+    this.mixer = new AnimationMixer(model);
+    this.idleAction = this.mixer.clipAction(clip(M.IDLE_CLIP)).play();
+    this.walkAction = this.mixer.clipAction(clip(M.WALK_CLIP)).play();
+    this.walkAction.setEffectiveWeight(0);
+    // Feet keep pace with the ground: rate = actual speed / speed the clip was authored at.
+    this.walkAction.timeScale = (PLAYER.SPEED * WORLD.TILE_SIZE) / (M.WALK_CLIP_MPS * this.modelScale);
+    this.onModelReady?.();
   }
 
   #buildShadow() {
@@ -203,6 +252,17 @@ export class Player {
 
     const moving = GameState.player.moving;
     const target = moving ? 1 : 0;
+
+    if (this.mixer) {
+      // Crossfade by weight (both clips keep running, so walk resumes mid-stride cleanly).
+      this.walkBlend = MathUtils.damp(this.walkBlend ?? 0, target, PLAYER.MODEL.BLEND_RATE, step);
+      this.walkAction.setEffectiveWeight(this.walkBlend);
+      this.idleAction.setEffectiveWeight(1 - this.walkBlend);
+      this.mixer.update(step); // on twos this is called 12×/s with the accumulated time
+      return;
+    }
+    if (!this.legL) return; // fallback body not built yet
+
     this.walkBlend = MathUtils.damp(this.walkBlend ?? 0, target, 10, step);
     const cycle = (this.phase / (PLAYER.SPEED * WORLD.TILE_SIZE)) * PLAYER.WALK_CYCLE_HZ * Math.PI * 2;
     const swing = Math.sin(cycle) * PLAYER.LIMB_SWING_RAD * this.walkBlend;
@@ -215,6 +275,7 @@ export class Player {
   }
 
   dispose() {
+    this.mixer?.stopAllAction();
     this.disposables.forEach((d) => d.dispose());
   }
 }

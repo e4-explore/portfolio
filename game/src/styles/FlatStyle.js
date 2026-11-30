@@ -15,7 +15,7 @@ uniform float uSun;
 uniform float uFaceted;
 
 void main() {
-  vec3 base = vColor.rgb;
+  vec3 base = surfaceBase();
   vec3 n = normalize(mix(normalize(vNormalW), faceNormal(vPosW), uFaceted));
   vec3 l = normalize(uLightDir);
   float ndl = max(dot(n, l), 0.0);
