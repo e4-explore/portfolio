@@ -9,6 +9,13 @@ npm run dev        # http://127.0.0.1:5173
 npm run build      # production bundle in dist/
 ```
 
+## On a phone
+
+- **Same Wi-Fi as your computer:** `npm run dev:lan`, then open the `Network:` URL Vite prints (e.g. `http://192.168.1.20:5173`) on the phone. This exposes the dev server to your local network while it runs.
+- **Anywhere:** `npm run build -- --base ./` produces a `dist/` folder that works from any static host or subfolder.
+
+Touch: tap a tile to walk, one-finger drag to pan, pinch to zoom. The style row scrolls sideways, and the bottom bar has **Center**, **Stats** and **Tweak**. Phones start with stats hidden and controls collapsed. Rendering resolution adapts to keep the frame rate up (`systems/AdaptiveResolution.js`, tuned in `Constants.js → ADAPTIVE`). The current value is shown as *Pixel ratio* in Stats.
+
 ## Controls
 
 | Input | Action |

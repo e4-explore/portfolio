@@ -7,9 +7,9 @@ import { PERF } from '../core/Constants.js';
  * Toggle with the backtick key.
  */
 export class DebugPanel {
-  constructor(parent) {
+  constructor(parent, { hidden = false } = {}) {
     this.el = document.createElement('div');
-    this.el.className = 'panel debug';
+    this.el.className = `panel debug${hidden ? ' hidden' : ''}`;
     this.el.innerHTML = `
       <div class="row"><span>FPS</span><b data-k="fps">–</b></div>
       <div class="row"><span>Frame</span><b data-k="ms">–</b></div>
@@ -24,8 +24,12 @@ export class DebugPanel {
     this.ms = 16.7;
     this.lastDom = 0;
     window.addEventListener('keydown', (e) => {
-      if (e.code === 'Backquote') this.el.classList.toggle('hidden');
+      if (e.code === 'Backquote') this.toggle();
     });
+  }
+
+  toggle() {
+    this.el.classList.toggle('hidden');
   }
 
   update(dt, now, info, pixelRatio) {

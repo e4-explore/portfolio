@@ -1,8 +1,10 @@
 import { NoToneMapping, Scene, SRGBColorSpace, Timer, WebGLRenderer } from 'three';
 import { EventBus, Events } from './EventBus.js';
+import { IS_TOUCH } from './Constants.js';
 import { GameState } from './GameState.js';
 import { CameraRig } from '../systems/CameraRig.js';
 import { InputSystem } from '../systems/InputSystem.js';
+import { AdaptiveResolution } from '../systems/AdaptiveResolution.js';
 import { LevelBuilder } from '../level/LevelBuilder.js';
 import { Player } from '../gameplay/Player.js';
 import { PostPipeline } from '../styles/post/PostPipeline.js';
@@ -38,14 +40,19 @@ export class Game {
       styleIds: this.styles.styles.map((s) => s.id),
     });
 
-    this.debug = new DebugPanel(document.body);
-    this.stylePanel = new StylePanel(document.body, this.styles.styles);
+    this.debug = new DebugPanel(document.body, { hidden: IS_TOUCH });
+    this.stylePanel = new StylePanel(document.body, this.styles.styles, { collapsed: IS_TOUCH });
     this.#addHelp();
+    this.#addActionBar();
+    this.adaptive = new AdaptiveResolution(() => this.#resize());
+    EventBus.on(Events.STYLE_CHANGED, () => this.adaptive.reset());
 
     EventBus.on(Events.CAMERA_RECENTER, () => this.rig.centerOn(this.player.position));
 
     this.#resize();
     window.addEventListener('resize', () => this.#resize());
+    // Phones: rotation and the collapsing URL bar change the visual viewport.
+    window.visualViewport?.addEventListener('resize', () => this.#resize());
 
     this.styles.setStyle(this.styles.savedStyleId());
     this.styles.precompileAll();
@@ -77,12 +84,13 @@ export class Game {
     this.renderer.info.reset();
     this.post.render(this.scene, this.rig.camera);
     this.debug.update(dt, performance.now(), this.renderer.info, this.post.screenDpr);
+    this.adaptive.update(dt);
   }
 
   #resize() {
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
-    this.post.setSize(w, h, window.devicePixelRatio);
+    this.post.setSize(w, h, this.adaptive ? this.adaptive.pixelRatio() : window.devicePixelRatio);
     this.rig.setViewport(w, h);
   }
 
@@ -93,5 +101,24 @@ export class Game {
       '<b>Click</b> move · <b>Drag</b>/<b>WASD</b> pan · <b>Wheel</b>/<b>pinch</b> zoom · ' +
       '<b>F</b> recenter · <b>1-5</b> style · <b>`</b> stats';
     document.body.appendChild(el);
+  }
+
+  // Touch-friendly buttons for actions that are otherwise keyboard-only.
+  #addActionBar() {
+    const bar = document.createElement('div');
+    bar.className = 'panel actions';
+    const actions = [
+      ['Center', 'Recenter on character (F)', () => EventBus.emit(Events.CAMERA_RECENTER)],
+      ['Stats', 'Toggle stats (`)', () => this.debug.toggle()],
+      ['Tweak', 'Show style controls', () => this.stylePanel.toggleControls()],
+    ];
+    for (const [label, title, fn] of actions) {
+      const b = document.createElement('button');
+      b.textContent = label;
+      b.title = title;
+      b.addEventListener('click', fn);
+      bar.appendChild(b);
+    }
+    document.body.appendChild(bar);
   }
 }

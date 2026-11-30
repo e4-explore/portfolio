@@ -7,7 +7,8 @@ import { EventBus, Events } from '../core/EventBus.js';
  * style is tuned independently and keeps its values when you switch away and back.
  */
 export class StylePanel {
-  constructor(parent, styles) {
+  constructor(parent, styles, { collapsed = false } = {}) {
+    this.controlsOpen = !collapsed; // survives style switches (the GUI is rebuilt each time)
     this.styles = styles;
     this.el = document.createElement('div');
     this.el.className = 'panel styles';
@@ -31,9 +32,21 @@ export class StylePanel {
     this.buttons.forEach((b, id) => b.classList.toggle('active', id === style.id));
     this.blurb.textContent = style.blurb;
     this.gui?.destroy();
-    this.gui = new GUI({ title: `${style.label} controls`, width: 260 });
+    // autoPlace off: we position it ourselves (ui.css) so the mobile layout isn't overridden.
+    this.gui = new GUI({ title: `${style.label} controls`, width: 260, autoPlace: false });
     this.gui.domElement.classList.add('style-gui');
+    document.body.appendChild(this.gui.domElement);
     for (const c of style.controls) this.#addControl(c);
+    if (!this.controlsOpen) this.gui.close();
+    this.gui.onOpenClose((g) => {
+      if (g === this.gui) this.controlsOpen = !g._closed;
+    });
+  }
+
+  toggleControls() {
+    if (!this.gui) return;
+    this.controlsOpen = this.gui._closed;
+    this.gui.openAnimated(this.controlsOpen);
   }
 
   #addControl(c) {

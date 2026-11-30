@@ -6,6 +6,7 @@ import {
   HalfFloatType,
   Mesh,
   Scene,
+  UnsignedByteType,
   Vector3,
   WebGLRenderTarget,
 } from 'three';
@@ -103,10 +104,17 @@ export class PostPipeline {
     this.target = new WebGLRenderTarget(
       Math.max(1, Math.round(this.cssWidth * this.postDpr)),
       Math.max(1, Math.round(this.cssHeight * this.postDpr)),
-      { type: HalfFloatType, samples: RENDER.MSAA_SAMPLES, depthBuffer: true },
+      // Half-float avoids banding; fall back to 8-bit on GPUs that can't render to it.
+      { type: this.#colorType(), samples: RENDER.MSAA_SAMPLES, depthBuffer: true },
     );
     // Sampleable depth for edge-detecting post passes; resolved from MSAA by three.
     this.target.depthTexture = new DepthTexture(this.target.width, this.target.height);
+  }
+
+  #colorType() {
+    const ext = this.renderer.extensions;
+    const ok = ext.has('EXT_color_buffer_half_float') || ext.has('EXT_color_buffer_float');
+    return ok ? HalfFloatType : UnsignedByteType;
   }
 
   dispose() {

@@ -32,7 +32,8 @@ export class CameraRig {
   setViewport(width, height) {
     this.viewport.width = width;
     this.viewport.height = height;
-    const halfH = CAMERA.VIEW_HEIGHT / 2;
+    // Portrait phones: widen the view until FIT_WIDTH world units fit across.
+    const halfH = Math.max(CAMERA.VIEW_HEIGHT, CAMERA.FIT_WIDTH / (width / height)) / 2;
     const halfW = halfH * (width / height);
     Object.assign(this.camera, { left: -halfW, right: halfW, top: halfH, bottom: -halfH });
     this.camera.updateProjectionMatrix();

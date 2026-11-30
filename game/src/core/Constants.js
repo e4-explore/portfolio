@@ -1,5 +1,8 @@
 // Every tunable number lives here (game-creator convention: no magic numbers in logic).
 
+// Phones/tablets: coarse pointer = finger. Used for touch-specific UI and perf defaults.
+export const IS_TOUCH = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+
 export const WORLD = {
   TILES_X: 10,
   TILES_Z: 10,
@@ -20,12 +23,14 @@ export const CAMERA = {
   YAW_DEG: 45,
   DISTANCE: 40, // far enough that nothing clips; ortho so it doesn't affect size
   VIEW_HEIGHT: 9, // world units visible vertically at zoom 1
+  FIT_WIDTH: 11, // ...but never fewer than this horizontally (keeps the board in frame in portrait)
   ZOOM_MIN: 0.5,
   ZOOM_MAX: 3,
   ZOOM_STEP: 1.12, // per wheel notch
   PAN_KEY_SPEED: 8, // world units / second at zoom 1
   PAN_LIMIT: 9, // keep the target near the board
   CLICK_DRAG_THRESHOLD_PX: 6, // below this a press counts as a click, not a pan
+  TAP_DRAG_THRESHOLD_PX: 12, // fingers wobble more than mice
   NEAR: 0.1,
   FAR: 200,
 };
@@ -46,10 +51,24 @@ export const PLAYER = {
 };
 
 export const RENDER = {
-  MAX_PIXEL_RATIO: 2, // cap DPR: 3x phones would quadruple fill cost for little gain
+  MAX_PIXEL_RATIO: 2, // cap DPR: 3x phones would more than double fill cost for little gain
   POST_PIXEL_RATIO: 1.5, // post passes (Kuwahara etc.) are fill-bound; render them a bit lower
   MSAA_SAMPLES: 4, // for the offscreen target when a style uses post
   LIGHT_DIR: [-0.45, 1.0, 0.6], // world-space direction *towards* the sun
+};
+
+// Adaptive resolution: drop render scale when FPS sags, recover when there's headroom.
+// Mostly matters on phones, where fill rate (pixels × post passes) is the bottleneck.
+export const ADAPTIVE = {
+  ENABLED: true,
+  START_SCALE: IS_TOUCH ? 0.75 : 1, // start phones conservatively; it scales up if it can
+  MIN_SCALE: 0.5, // never below half of the capped pixel ratio...
+  MIN_DPR: 1, // ...or below 1 CSS pixel per pixel
+  STEP: 0.125,
+  WINDOW_SEC: 2, // judge FPS over this window
+  LOW_FPS: 45, // below: scale down
+  HIGH_FPS: 57, // above for UP_WINDOWS windows in a row: scale up
+  UP_WINDOWS: 3,
 };
 
 export const PERF = {

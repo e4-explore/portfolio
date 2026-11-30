@@ -31,6 +31,8 @@ export class InputSystem {
     this.#listen(window, 'keydown', this.#onKeyDown);
     this.#listen(window, 'keyup', (e) => this.keys.delete(e.code));
     this.#listen(window, 'blur', () => this.keys.clear());
+    // iOS Safari ignores user-scalable=no; block its page pinch-zoom so pinch zooms the game.
+    this.#listen(document, 'gesturestart', (e) => e.preventDefault());
   }
 
   update(dt) {
@@ -56,7 +58,7 @@ export class InputSystem {
 
   #onDown(e) {
     const { x, y } = this.#local(e);
-    this.pointers.set(e.pointerId, { x, y, startX: x, startY: y, button: e.button });
+    this.pointers.set(e.pointerId, { x, y, startX: x, startY: y, button: e.button, touch: e.pointerType === 'touch' });
     this.canvas.setPointerCapture?.(e.pointerId);
     this.panning = e.button === 1 || e.button === 2; // right/middle pan immediately
     if (this.pointers.size === 2) {
@@ -85,7 +87,8 @@ export class InputSystem {
       return;
     }
 
-    if (!this.panning && Math.hypot(x - p.startX, y - p.startY) > CAMERA.CLICK_DRAG_THRESHOLD_PX) {
+    const threshold = p.touch ? CAMERA.TAP_DRAG_THRESHOLD_PX : CAMERA.CLICK_DRAG_THRESHOLD_PX;
+    if (!this.panning && Math.hypot(x - p.startX, y - p.startY) > threshold) {
       this.panning = true;
     }
     if (this.panning) this.rig.panByScreen(p.x, p.y, x, y);
