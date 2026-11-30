@@ -15,7 +15,7 @@ export function createSurfaceMaterial({ name, fragmentShader, uniforms = {}, def
   });
 }
 
-export function createOutlineMaterial({ color = 0x000000, thickness = 2, wobble = 0, boil = 0 } = {}) {
+export function createOutlineMaterial({ color = 0x000000, thickness = 2, wobble = 0, boil = 0, lightWeight = 0 } = {}) {
   return new ShaderMaterial({
     name: 'Outline',
     vertexShader: outlineVertex,
@@ -27,6 +27,7 @@ export function createOutlineMaterial({ color = 0x000000, thickness = 2, wobble 
       uThickness: { value: thickness },
       uWobble: { value: wobble },
       uBoil: { value: boil },
+      uLightWeight: { value: lightWeight },
     },
   });
 }

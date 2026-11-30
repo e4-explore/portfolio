@@ -91,7 +91,7 @@ export class Game {
     el.className = 'panel help';
     el.innerHTML =
       '<b>Click</b> move · <b>Drag</b>/<b>WASD</b> pan · <b>Wheel</b>/<b>pinch</b> zoom · ' +
-      '<b>F</b> recenter · <b>1-4</b> style · <b>`</b> stats';
+      '<b>F</b> recenter · <b>1-5</b> style · <b>`</b> stats';
     document.body.appendChild(el);
   }
 }

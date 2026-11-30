@@ -1,6 +1,7 @@
 import {
   BufferGeometry,
   Camera,
+  DepthTexture,
   Float32BufferAttribute,
   HalfFloatType,
   Mesh,
@@ -85,7 +86,14 @@ export class PostPipeline {
     }
     r.setRenderTarget(this.target);
     r.render(scene, camera);
-    this.material.uniforms.tDiffuse.value = this.target.texture;
+    const u = this.material.uniforms;
+    u.tDiffuse.value = this.target.texture;
+    if (u.tDepth) {
+      // Post passes that ink depth edges (Hades) read the scene depth. Ortho depth is linear.
+      u.tDepth.value = this.target.depthTexture;
+      u.uNear.value = camera.near;
+      u.uFar.value = camera.far;
+    }
     r.setRenderTarget(null);
     r.render(this.quadScene, this.quadCamera);
   }
@@ -97,6 +105,8 @@ export class PostPipeline {
       Math.max(1, Math.round(this.cssHeight * this.postDpr)),
       { type: HalfFloatType, samples: RENDER.MSAA_SAMPLES, depthBuffer: true },
     );
+    // Sampleable depth for edge-detecting post passes; resolved from MSAA by three.
+    this.target.depthTexture = new DepthTexture(this.target.width, this.target.height);
   }
 
   dispose() {

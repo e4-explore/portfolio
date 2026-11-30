@@ -71,6 +71,16 @@ vec2 rotate2(vec2 p, float a) {
   float c = cos(a), s = sin(a);
   return mat2(c, -s, s, c) * p;
 }
+
+// Sample a tiling noise texture by world position, blended by normal: lets painterly
+// breakup wrap any mesh without UVs.
+float triplanar(sampler2D tex, vec3 p, vec3 n, float scale) {
+  vec3 w = pow(abs(n), vec3(4.0));
+  w /= (w.x + w.y + w.z);
+  return texture2D(tex, p.zy * scale).r * w.x
+       + texture2D(tex, p.xz * scale).r * w.y
+       + texture2D(tex, p.xy * scale).r * w.z;
+}
 `;
 
 // Inverted-hull outline: back faces pushed out along the screen-space normal by a
@@ -86,6 +96,8 @@ uniform float uTime;
 uniform float uThickness; // CSS pixels
 uniform float uWobble;    // 0..1
 uniform float uBoil;      // re-rolls per second (0 = static)
+uniform vec3 uLightDir;
+uniform float uLightWeight; // 0 = even width; >0 = heavier line on the side facing away from the light
 
 void main() {
   #include <beginnormal_vertex>
@@ -106,6 +118,8 @@ void main() {
   float frame = uBoil > 0.0 ? floor(uTime * uBoil) : 0.0;
   float n = sin(dot(position, vec3(12.9898, 78.233, 37.719)) * 3.0 + frame * 1.7);
   float width = uThickness * (1.0 + uWobble * n);
+  vec3 nW = inverseTransformDirection(nV, viewMatrix);
+  width *= 1.0 + uLightWeight * (0.5 - 0.5 * dot(nW, normalize(uLightDir)));
 
   gl_Position.xy += dir * width * uPixelRatio * gl_Position.w * 2.0 / uResolution;
 }
