@@ -71,6 +71,18 @@ src/
   ui/        DebugPanel.js, StylePanel.js, ui.css
 ```
 
+## Presets and the published tuning page
+
+The tweak panel has a **Presets** section. *Copy values (JSON)* and *Reset to defaults* work everywhere. On the published claude.ai Artifact, presets are also saved (*Save preset*, *Load*, *Delete*, *Mark as my pick*) to the artifact's `db` store, in the `presets` collection as `{ style, name, values, pick, savedAt }`, where `values` is keyed by control label. Claude reads that collection and writes the picked values into the style files.
+
+Rebuilding the Artifact (it doesn't serve `.glb`, so the model ships as a self-contained glTF JSON):
+
+```bash
+VITE_CHARACTER_URL=assets/models/character.json npx vite build --base ./
+# then convert public/assets/models/character.glb to dist/assets/models/character.json
+# (GLB → glTF with the BIN chunk as a base64 data URI) and publish dist/ with the db capability
+```
+
 ## Character pipeline
 
 `public/assets/models/character.glb` is a rigged character built from a character sheet:

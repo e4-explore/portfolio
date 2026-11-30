@@ -118,6 +118,13 @@ button:active { transform: translateY(1px); }
   z-index: 10;
 }
 
+.lil-gui.style-gui .preset-status {
+  padding: 6px var(--padding, 4px) 4px;
+  color: var(--muted);
+  line-height: 1.35;
+  white-space: normal;
+}
+
 /* ---------- Phones (portrait, landscape) and narrow windows ---------- */
 @media (max-width: 720px), (pointer: coarse) and (max-height: 540px) {
   :root { --gap: 8px; }
