@@ -1,6 +1,6 @@
 # Iso Style Lab
 
-Isometric Three.js prototype for choosing an art direction. The scene and character are fixed; four interchangeable rendering styles sit on top so you can compare them like for like.
+Isometric Three.js prototype for choosing an art direction. The scene and character are fixed; five interchangeable rendering styles sit on top so you can compare them like for like.
 
 ```bash
 cd game
@@ -17,7 +17,7 @@ npm run build      # production bundle in dist/
 | Drag, right-drag, WASD / arrows | Pan |
 | Mouse wheel, pinch, `+` / `-` | Zoom toward the cursor |
 | `F` | Recenter on the character |
-| `1` `2` `3` `4` | Toon / Spider-Verse / Arcane / Flat |
+| `1` – `5` | Toon / Spider-Verse / Arcane / Hades / Flat |
 | `` ` `` | Toggle the stats panel |
 
 The panel on the right edits the active style's uniforms live. Each style keeps its own values when you switch away and back. Values reset on reload, so copy the ones you like into the style file.
@@ -31,6 +31,7 @@ Each style is one file in `src/styles/`. It owns its fragment shader, uniforms, 
 | `ToonStyle.js` | Half-lambert lighting through a stepped ramp texture, tinted shadows, hard specular, rim light, ink outline | Outline hulls (+1 draw per outlined mesh) |
 | `SpiderVerseStyle.js` | Flat fills, Ben-Day halftone dots sized by shadow, diagonal hatching, thick "boiling" ink, misregistered colour plates and paper grain, poses animated on twos (12 fps) | Outlines and one cheap post pass |
 | `ArcaneStyle.js` | Wrap lighting with a warm key and cool shadows, triplanar brush-stroke noise breaking up the terminator, neon rim, thin warm linework, Kuwahara paint filter with canvas texture and vignette | Outlines and a fill-heavy post pass ((2r+1)² taps) |
+| `HadesStyle.js` | Flat colour with one hard-edged cool shadow tone, its edge broken by painted noise. Deepest shadows fill solid with ink, short ink strokes run along the shadow edge, and there's a flat painted highlight and a hard saturated rim light. Heavy contours thicken on the shadow side, and a post pass inks depth breaks (e.g. an arm crossing the torso). The ground uses a darker, muted instance of the same shader so characters stand out. | Outlines and a post pass (5 depth taps) |
 | `FlatStyle.js` | Faceted lambert lighting with hemisphere ambient, no outline, no post. This is the baseline. | None |
 
 The contract (see `styles/index.js`): a factory returns `{ id, label, surface, ground, outline | null, post | null, controls, animateOnTwos, dispose }`. To add a fifth style, write a new file and add it to `STYLE_FACTORIES`.
@@ -43,7 +44,7 @@ Shared pieces in `styles/shared/`:
 
 - **One material per style for the whole scene.** Base colour comes from vertex or instance colour (`level/geometry.js → paint()`), so switching style reassigns about three shared materials. Shader programs are precompiled for every style at startup, including the variants that render into the offscreen target, so switching never stalls.
 - **Instancing.** 100 tiles plus about 80 trees, rocks and crates render in 5 instanced draws. Outline hulls share the same `instanceMatrix` buffer, so nothing is uploaded twice.
-- **Draw-call budget:** 100, flagged red in the stats panel. Current counts: Flat 13, Toon 24, Spider-Verse and Arcane 25. The placeholder character is 7 meshes (14 draws with outlines). A single skinned Blender mesh would be 2.
+- **Draw-call budget:** 100, flagged red in the stats panel. Current counts: Flat 13, Toon 24, Spider-Verse, Arcane and Hades 25. The placeholder character is 7 meshes (14 draws with outlines). A single skinned Blender mesh would be 2.
 - **Fill rate.** Pixel ratio is capped at 2. Post-processing styles render offscreen at a pixel ratio of 1.5 with 4× MSAA, and that target only exists while such a style is active.
 - **Textures.** Everything is procedural and tiny today: a 256×1 ramp, a 128² brush texture and a 64² blob shadow. For real art, `level/AssetLoader.js` is set up for glTF with **meshopt/Draco + KTX2** and is lazy-loaded (a separate chunk, about 48 KB gzipped). Recommended pipeline:
   `npx @gltf-transform/cli optimize in.glb out.glb --compress meshopt --texture-compress ktx2`
