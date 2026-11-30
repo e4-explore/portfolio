@@ -1,0 +1,220 @@
+import {
+  CapsuleGeometry,
+  CircleGeometry,
+  DataTexture,
+  Group,
+  LinearFilter,
+  MathUtils,
+  Mesh,
+  MeshBasicMaterial,
+  RedFormat,
+  RingGeometry,
+  SphereGeometry,
+  Vector3,
+} from 'three';
+import { PLAYER, WORLD } from '../core/Constants.js';
+import { EventBus, Events } from '../core/EventBus.js';
+import { GameState } from '../core/GameState.js';
+import { inBounds, paint, tileToWorld, worldToTile } from '../level/geometry.js';
+import { findPath } from '../systems/Pathfinding.js';
+
+const _v = new Vector3();
+const TWOS_STEP = 1 / 12; // "animating on twos" at 24 fps = 12 poses / second
+
+/**
+ * Placeholder humanoid built from primitives, with pivot groups for a procedural
+ * walk cycle. Each part is a separate mesh (7 draw calls + 7 outline hulls); a real
+ * Blender character exported as one SkinnedMesh would be 2 draw calls total and uses
+ * the same style materials (the shared vertex shader supports skinning).
+ */
+export class Player {
+  constructor({ scene, styles }) {
+    this.scene = scene;
+    this.styles = styles;
+    this.root = new Group();
+    this.root.name = 'player';
+    this.body = new Group(); // bobs while walking
+    this.root.add(this.body);
+    this.path = [];
+    this.phase = 0;
+    this.heading = Math.PI / 4;
+    this.poseClock = 0;
+    this.poseTime = 0;
+    this.disposables = [];
+
+    this.#buildBody();
+    this.#buildShadow();
+    this.#buildMarker();
+
+    tileToWorld(PLAYER.START_TILE.x, PLAYER.START_TILE.z, WORLD, this.root.position);
+    scene.add(this.root);
+
+    EventBus.on(Events.INPUT_CLICK_GROUND, ({ x, z }) => this.moveToWorld(x, z));
+  }
+
+  #part(geo, color, parent, { x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1 } = {}) {
+    const mesh = new Mesh(paint(geo, color));
+    mesh.position.set(x, y, z);
+    mesh.scale.set(sx, sy, sz);
+    parent.add(mesh);
+    this.disposables.push(geo);
+    this.styles.register(mesh, { outline: true });
+    return mesh;
+  }
+
+  #pivot(parent, x, y, z = 0) {
+    const g = new Group();
+    g.position.set(x, y, z);
+    parent.add(g);
+    return g;
+  }
+
+  #buildBody() {
+    const C = PLAYER.COLORS;
+    const b = this.body;
+    this.#part(new CapsuleGeometry(0.17, 0.26, 6, 12), C.shirt, b, { y: 0.78, sz: 0.75 });
+    this.#part(new SphereGeometry(0.16, 16, 12), C.skin, b, { y: 1.18 });
+    // Hair: a slightly bigger sphere pushed back/up reads as a hair mass and shows facing.
+    this.#part(new SphereGeometry(0.165, 16, 12), C.hair, b, { y: 1.235, z: -0.035, sx: 1.04, sy: 0.82, sz: 1.04 });
+
+    const armGeo = () => new CapsuleGeometry(0.055, 0.3, 4, 8).translate(0, -0.17, 0);
+    const legGeo = () => new CapsuleGeometry(0.07, 0.32, 4, 8).translate(0, -0.2, 0);
+    this.armL = this.#pivot(b, 0.235, 0.98);
+    this.armR = this.#pivot(b, -0.235, 0.98);
+    this.legL = this.#pivot(b, 0.09, 0.5);
+    this.legR = this.#pivot(b, -0.09, 0.5);
+    this.#part(armGeo(), C.skin, this.armL);
+    this.#part(armGeo(), C.skin, this.armR);
+    this.#part(legGeo(), C.pants, this.legL);
+    this.#part(legGeo(), C.pants, this.legR);
+  }
+
+  #buildShadow() {
+    // Blob shadow: a radial-gradient decal. Far cheaper than a shadow map, and it reads
+    // well in every style. Real shadow maps are a later decision per style.
+    const N = 64;
+    const data = new Uint8Array(N * N);
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        const d = Math.hypot(x - N / 2 + 0.5, y - N / 2 + 0.5) / (N / 2);
+        data[y * N + x] = Math.round(255 * MathUtils.clamp(1 - MathUtils.smoothstep(d, 0.35, 1), 0, 1));
+      }
+    }
+    const tex = new DataTexture(data, N, N, RedFormat);
+    tex.magFilter = tex.minFilter = LinearFilter;
+    tex.needsUpdate = true;
+    const geo = new CircleGeometry(0.34, 24).rotateX(-Math.PI / 2);
+    const mat = new MeshBasicMaterial({ color: 0x1b1530, alphaMap: tex, transparent: true, opacity: 0.4, depthWrite: false });
+    this.shadow = new Mesh(geo, mat);
+    this.shadow.position.y = 0.005;
+    this.shadow.renderOrder = 1;
+    this.root.add(this.shadow);
+    this.disposables.push(geo, mat, tex);
+  }
+
+  #buildMarker() {
+    const geo = new RingGeometry(0.28, 0.38, 32).rotateX(-Math.PI / 2);
+    this.markerMat = new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false });
+    this.marker = new Mesh(geo, this.markerMat);
+    this.marker.position.y = 0.01;
+    this.marker.visible = false;
+    this.marker.renderOrder = 1;
+    this.scene.add(this.marker);
+    this.disposables.push(geo, this.markerMat);
+  }
+
+  get position() {
+    return this.root.position;
+  }
+
+  moveToWorld(wx, wz) {
+    const goal = worldToTile(wx, wz, WORLD);
+    if (!inBounds(goal.x, goal.z, WORLD)) return;
+    const start = worldToTile(this.root.position.x, this.root.position.z, WORLD);
+    const path = findPath(start, goal);
+    tileToWorld(goal.x, goal.z, WORLD, this.marker.position);
+    this.marker.position.y = 0.01;
+    this.marker.visible = true;
+    this.markerFlash = 0;
+    if (!path) {
+      this.markerMat.color.set(0xff4d4d); // blocked / unreachable
+      this.markerFlash = 0.6;
+      return;
+    }
+    this.markerMat.color.set(0xffffff);
+    if (path.length === 0) this.marker.visible = false; // clicked our own tile
+    this.path = path.map((t) => tileToWorld(t.x, t.z, WORLD, new Vector3()));
+    GameState.player.moving = this.path.length > 0;
+    EventBus.emit(Events.PLAYER_PATH, { path });
+  }
+
+  update(dt, time, animateOnTwos) {
+    this.#move(dt);
+    this.#animate(dt, time, animateOnTwos);
+    this.marker.scale.setScalar(1 + Math.sin(time * 6) * 0.06);
+    if (this.markerFlash > 0) {
+      this.markerFlash -= dt;
+      if (this.markerFlash <= 0) this.marker.visible = false;
+    }
+  }
+
+  #move(dt) {
+    const pos = this.root.position;
+    let budget = PLAYER.SPEED * WORLD.TILE_SIZE * dt;
+    while (budget > 0 && this.path.length) {
+      const next = this.path[0];
+      _v.subVectors(next, pos).setY(0);
+      const dist = _v.length();
+      if (dist > 1e-4) this.targetHeading = Math.atan2(_v.x, _v.z);
+      if (dist <= budget) {
+        pos.copy(next);
+        budget -= dist;
+        this.path.shift();
+        this.phase += dist;
+      } else {
+        pos.addScaledVector(_v, budget / dist);
+        this.phase += budget;
+        budget = 0;
+      }
+    }
+    const wasMoving = GameState.player.moving;
+    GameState.player.moving = this.path.length > 0;
+    if (wasMoving && !GameState.player.moving) {
+      this.marker.visible = false;
+      GameState.player.tile = worldToTile(pos.x, pos.z, WORLD);
+      EventBus.emit(Events.PLAYER_ARRIVED, { tile: GameState.player.tile });
+    }
+    if (this.targetHeading !== undefined) {
+      // shortest-arc turn
+      let d = this.targetHeading - this.heading;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      this.heading += d * Math.min(1, PLAYER.TURN_SPEED * dt);
+    }
+    this.root.rotation.y = this.heading;
+  }
+
+  #animate(dt, time, onTwos) {
+    // On twos, poses only update 12×/s while movement stays smooth.
+    this.poseClock += dt;
+    if (onTwos && this.poseClock < TWOS_STEP) return;
+    const step = onTwos ? this.poseClock : dt;
+    this.poseClock = onTwos ? this.poseClock % TWOS_STEP : 0;
+    this.poseTime += step;
+
+    const moving = GameState.player.moving;
+    const target = moving ? 1 : 0;
+    this.walkBlend = MathUtils.damp(this.walkBlend ?? 0, target, 10, step);
+    const cycle = (this.phase / (PLAYER.SPEED * WORLD.TILE_SIZE)) * PLAYER.WALK_CYCLE_HZ * Math.PI * 2;
+    const swing = Math.sin(cycle) * PLAYER.LIMB_SWING_RAD * this.walkBlend;
+    this.legL.rotation.x = swing;
+    this.legR.rotation.x = -swing;
+    this.armL.rotation.x = -swing * 0.8;
+    this.armR.rotation.x = swing * 0.8;
+    const breathe = Math.sin(this.poseTime * 2) * 0.008 * (1 - this.walkBlend);
+    this.body.position.y = Math.abs(Math.cos(cycle)) * PLAYER.BOB_HEIGHT * this.walkBlend + breathe;
+  }
+
+  dispose() {
+    this.disposables.forEach((d) => d.dispose());
+  }
+}

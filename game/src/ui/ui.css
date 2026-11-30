@@ -1,0 +1,90 @@
+:root {
+  --panel-bg: rgba(18, 16, 28, 0.78);
+  --panel-fg: #ece8f6;
+  --muted: #a49fb8;
+  --accent: #ffcf4a;
+  --bad: #ff6b6b;
+  --warn: #ffb648;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #111;
+  font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--panel-fg);
+}
+
+#app, canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none; /* we handle pan/pinch ourselves */
+}
+
+.panel {
+  position: fixed;
+  background: var(--panel-bg);
+  border-radius: 8px;
+  padding: 8px 10px;
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+  user-select: none;
+}
+
+.hidden { display: none; }
+
+.debug { top: 12px; left: 12px; min-width: 190px; }
+.debug .row { display: flex; justify-content: space-between; gap: 12px; }
+.debug span { color: var(--muted); }
+.debug b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.debug b.bad { color: var(--bad); }
+.debug b.warn { color: var(--warn); }
+
+.styles {
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  max-width: calc(100vw - 24px);
+}
+.styles .buttons { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.styles button {
+  font: inherit;
+  color: var(--panel-fg);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+.styles button:hover { background: rgba(255, 255, 255, 0.16); }
+.styles button.active { background: var(--accent); color: #1a1420; border-color: var(--accent); }
+.styles kbd {
+  font: inherit;
+  opacity: 0.6;
+  margin-right: 6px;
+}
+.styles .blurb { margin-top: 6px; color: var(--muted); }
+
+.help {
+  bottom: 12px;
+  left: 12px;
+  color: var(--muted);
+  max-width: calc(100vw - 24px);
+}
+.help b { color: var(--panel-fg); font-weight: 600; }
+
+.lil-gui.style-gui { --background-color: var(--panel-bg); top: 12px; right: 12px; }
+
+@media (max-width: 720px) {
+  .debug { top: auto; bottom: 64px; }
+  .help { display: none; }
+  .lil-gui.style-gui { top: auto; bottom: 12px; max-height: 40vh; }
+}
