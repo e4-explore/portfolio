@@ -47,10 +47,15 @@ export class Player {
     this.mixer = null;
 
     if (loadAssets) {
-      this.#loadModel(loadAssets).catch((err) => {
-        console.warn('[Player] character model failed to load; using the primitive fallback.', err);
-        this.#buildBody();
-      });
+      EventBus.emit(Events.PLAYER_MODEL, { status: 'loading' });
+      this.#loadModel(loadAssets).then(
+        () => EventBus.emit(Events.PLAYER_MODEL, { status: 'ready' }),
+        (err) => {
+          console.warn('[Player] character model failed to load; using the primitive fallback.', err);
+          EventBus.emit(Events.PLAYER_MODEL, { status: 'fallback', detail: err?.message ?? String(err) });
+          this.#buildBody();
+        },
+      );
     } else {
       this.#buildBody();
     }

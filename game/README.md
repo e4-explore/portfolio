@@ -71,17 +71,24 @@ src/
   ui/        DebugPanel.js, StylePanel.js, ui.css
 ```
 
+## Iteration logs
+
+[`docs/iterations/`](docs/iterations/README.md) records how the game was built, one folder per chat: prompts, every image Claude sent, the previews it checked, the artifacts it published, and a written story of the stages and decisions. Generate one at the end of any chat that changes the game by asking Claude to "document this chat" (the `document-iterations` skill), or run `python3 .claude/skills/document-iterations/scripts/extract_chat.py --list` from the repo root.
+
 ## Presets and the published tuning page
 
 The tweak panel has a **Presets** section. *Copy values (JSON)* and *Reset to defaults* work everywhere. On the published claude.ai Artifact, presets are also saved (*Save preset*, *Load*, *Delete*, *Mark as my pick*) to the artifact's `db` store, in the `presets` collection as `{ style, name, values, pick, savedAt }`, where `values` is keyed by control label. Claude reads that collection and writes the picked values into the style files.
 
-Rebuilding the Artifact (it doesn't serve `.glb`, so the model ships as a self-contained glTF JSON):
+Rebuilding the Artifact. Artifacts don't serve `.glb`, and their sandbox blocks the meshopt WebAssembly decoder and `data:` URI fetches, so the page loads a GLB without meshopt, wrapped as base64 in JSON (`{ "glb": "<base64>" }`, decoded by `AssetLoader`):
 
 ```bash
-VITE_CHARACTER_URL=assets/models/character.json npx vite build --base ./
-# then convert public/assets/models/character.glb to dist/assets/models/character.json
-# (GLB → glTF with the BIN chunk as a base64 data URI) and publish dist/ with the db capability
+npx @gltf-transform/cli optimize character_raw.glb nowasm.glb --compress quantize --texture-compress webp --simplify false --instance false
+node -e 'const f=require("fs");f.writeFileSync("character.b64.json",JSON.stringify({glb:f.readFileSync("nowasm.glb").toString("base64")}))'
+VITE_CHARACTER_URL=assets/models/character.b64.json npx vite build --base ./
+# copy character.b64.json to dist/assets/models/ and publish dist/ (index page + JS, CSS, AssetLoader chunk) with the db capability
 ```
+
+The Stats panel's **Character** row shows `ready` or `fallback: <reason>`, since the console isn't reachable inside an Artifact frame.
 
 ## Character pipeline
 

@@ -28,8 +28,22 @@ export class AssetLoader {
 
   /** Load (and cache) a glTF. Clone `scene` per use; use SkeletonUtils.clone for rigs. */
   loadModel(url) {
-    if (!this.cache.has(url)) this.cache.set(url, this.gltf.loadAsync(url));
+    if (!this.cache.has(url)) {
+      this.cache.set(url, url.endsWith('.b64.json') ? this.#loadBase64Glb(url) : this.gltf.loadAsync(url));
+    }
     return this.cache.get(url);
+  }
+
+  // `{ "glb": "<base64>" }`: for hosts that won't serve .glb files (claude.ai Artifacts).
+  // Decoding here avoids fetching a data: URI, which a strict CSP can block.
+  async #loadBase64Glb(url) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+    const { glb } = await res.json();
+    const bin = atob(glb);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return this.gltf.parseAsync(bytes.buffer, '');
   }
 
   loadTexture(url) {

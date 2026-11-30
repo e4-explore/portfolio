@@ -1,4 +1,5 @@
 import { PERF } from '../core/Constants.js';
+import { EventBus, Events } from '../core/EventBus.js';
 
 /**
  * FPS / frame time / draw calls / triangles / GPU resource counts.
@@ -17,9 +18,17 @@ export class DebugPanel {
       <div class="row"><span>Triangles</span><b data-k="tris">–</b></div>
       <div class="row"><span>Programs</span><b data-k="programs">–</b></div>
       <div class="row"><span>Geo / Tex</span><b data-k="mem">–</b></div>
-      <div class="row"><span>Pixel ratio</span><b data-k="dpr">–</b></div>`;
+      <div class="row"><span>Pixel ratio</span><b data-k="dpr">–</b></div>
+      <div class="row"><span>Character</span><b data-k="model">loading</b></div>`;
     parent.appendChild(this.el);
     this.fields = Object.fromEntries([...this.el.querySelectorAll('[data-k]')].map((n) => [n.dataset.k, n]));
+    // Shown on screen because inside an embedded page (e.g. a claude.ai Artifact) the console isn't reachable.
+    EventBus.on(Events.PLAYER_MODEL, ({ status, detail }) => {
+      this.fields.model.textContent = status;
+      this.fields.model.title = detail ?? '';
+      this.fields.model.className = status === 'fallback' ? 'bad' : '';
+      if (status === 'fallback' && detail) this.fields.model.textContent = `fallback: ${String(detail).slice(0, 48)}`;
+    });
     this.fps = 60;
     this.ms = 16.7;
     this.lastDom = 0;

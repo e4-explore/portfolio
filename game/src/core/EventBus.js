@@ -40,4 +40,5 @@ export const Events = {
   STYLE_CHANGED: 'style:changed', // { id }
   STYLE_REQUEST: 'style:request', // { id }
   CAMERA_RECENTER: 'camera:recenter',
+  PLAYER_MODEL: 'player:model', // { status: 'loading' | 'ready' | 'fallback', detail? }
 };
