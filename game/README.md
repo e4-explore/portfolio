@@ -25,9 +25,16 @@ Touch: tap a tile to walk, one-finger drag to pan, pinch to zoom. The style row 
 | Mouse wheel, pinch, `+` / `-` | Zoom toward the cursor |
 | `F` | Recenter on the character |
 | `1` – `5` | Toon / Spider-Verse / Arcane / Hades / Flat |
+| `H` / `B` | Hair / beard on or off |
+| `N` (or **Anim**) | Animation panel |
+| **Model** button | Character viewer (`viewer.html`) |
 | `` ` `` | Toggle the stats panel |
 
-The panel on the right edits the active style's uniforms live. Each style keeps its own values when you switch away and back. Values reset on reload, so copy the ones you like into the style file.
+**Arcane is the game's style** and loads by default; the others stay in the lab for comparison. The panel on the right edits the active style's uniforms live. Tuned defaults live in `src/styles/tuned.js` (applied over each style's built-in values at startup, so "Reset to defaults" returns there).
+
+**Animation panel** (`src/ui/AnimPanel.js` → `src/gameplay/PoseAdjust.js`): a live layer on top of the Walk and Idle clips (posture, shoulders, right-shoulder level, arms, wrists, fingers, stance, walk-only lean / shoulders / arm-swing offset, swing amounts), plus preview controls (walk / idle in place, walk ⇄ idle auto-cycle, transition speed, pause and scrub, playback and move speed). It never edits the clips; the final values are the defaults in `POSE_DEFAULTS`. "Copy values" gives JSON to make new defaults.
+
+**Character viewer** (`viewer.html`, `src/viewer/`): the character alone on a plain stage with orbit camera, preset angles (front, ¾, sides, back, top, game view, feet, upper body), turntable, a floor that slides at walking speed (to spot foot sliding), skeleton overlay, hair/beard toggles and the same Animation panel.
 
 ## Styles
 
@@ -99,18 +106,17 @@ The Stats panel's **Character** row shows `ready` or `fallback: <reason>`, since
 
 ## Character pipeline
 
-`public/assets/models/character.glb` is a rigged character built from a character sheet:
+`public/assets/models/character.glb` is the main character (v2), built from a T-pose reference sheet:
 
-1. **Source:** Meshy image-to-3D (multi-view: front, right, back; A-pose; private licence) from the sheet, imported into Blender 5.3.
-2. **Proportions:** head scaled to about 6.5 heads, hands +10 %, feet +8 %, with smooth falloffs.
-3. **Retopology:** UV seams welded, then Quadriflow (snapped to the source with nearest-surface shrinkwrap). The head is subdivided once for facial shape.
-4. **Texture:** UVs give the head about 2.5× the body's texel density. Base colour is baked from the source with an emission override (no lighting), then the hair is lightened, the teeth painted to lip colour (closed slight smile), and body shadows lifted.
-5. **Rig:** a game skeleton of 23 deform bones from a fitted Rigify `basic_human` metarig (no fingers), auto-weighted with at most 4 influences.
-6. **Outfit:** the suit is a separate mesh (jacket, trousers, shoes joined) generated from body regions, skinned by weight transfer, with a procedurally painted 1024² texture. Body faces under the outfit are deleted in the exported body, so each outfit ships with its own trimmed body. To swap clothes, swap the meshes and keep the skeleton, `AnimationMixer` and clips.
-7. **Animation:** keyed `Idle` (4 s loop) and `Walk` (0.87 s loop, measured at 1.995 m/s ground speed, which is `PLAYER.MODEL.WALK_CLIP_MPS`). In-game the walk's `timeScale` is synced to `PLAYER.SPEED`, and the mixer steps at 12 fps in styles with `animateOnTwos`.
-8. **Export:** glTF from Blender, then `npx @gltf-transform/cli optimize in.glb character.glb --compress meshopt --texture-compress webp --simplify false --instance false`. Simplify is off so the retopologised mesh isn't decimated again. Swap `webp` for `ktx2` once KTX-Software (`ktx`) is installed.
+1. **Source:** Meshy multi-view image-to-3D from the body sheet's front, side and back views (T-pose, lighting removed). Four candidates were generated; this one matched the build best.
+2. **Proportions and mesh:** scaled to 1.88 m (6'2"), head +6 % about the chin, hands and feet +8 %. Welded, then decimated to 24k triangles in two passes so the head keeps 8.8k of them.
+3. **Rig and clips:** Meshy auto-rig (its own 24-bone skeleton, so library clips apply directly) with **Walking 2** (one 1.17 s cycle, in place, seam closed; `WALK_CLIP_MPS` 1.264) and **Idle 4** (14 s). Baked corrections: wrists relaxed toward the forearm, arms brought in, collarbones lowered and pulled back, chin up, slight chest lift. The trapezius/neck base gets about 1 cm of volume and the outer chest is weighted to the chest bones so the pecs don't pinch at the armpit. Edits are seam-safe (UV-split vertices move together, normals recomputed per position).
+4. **Fingers:** 30 finger bones (thumb + 4 fingers × 3 joints per hand) added in Blender. Fingers are found in the mesh (knuckle line, width by PCA, thumb by side, 1-D k-means across the width), skinned along each chain with smooth joint blends, then the weights are smoothed over the surface. Not animated by the clips; posed live by the Animation panel (relaxed curl by default).
+5. **Base head + swappable parts:** the body is a locked bald, clean-shaven base. Hair and beard were found in the head texture, painted out to skin in 3D (seam-free), the scalp pulled to a fixed skull ellipsoid, and the original hair/beard kept as separate shells (`Hair_Current`, `Beard_Current`) on the same skeleton with their own textures, kept at least 2.5 mm off the scalp. New haircuts/beards follow the `Hair_*` / `Beard_*` naming; `Player.togglePart()` shows/hides them. Body regions are tagged (`_region` attribute) for outfits to hide what they cover; `~/Blender/character/base_v2_manifest.json` holds a fingerprint of the locked body.
+6. **Scale:** the game scales from `PLAYER.MODEL.HEIGHT_M` (1.88), not the bounding box, so swapping parts never resizes him.
+7. **Export:** glTF from Blender, then `npx @gltf-transform/cli optimize in.glb character.glb --compress meshopt --texture-compress webp --simplify false --instance false`.
 
-Budget: 14.6k triangles (body 6.1k + outfit 8.5k), 2 materials, a 2048² body texture and a 1024² outfit texture, 591 KB on disk.
+Budget: ~28.3k triangles (body 24k + hair 3.5k + beard 0.8k), 54 joints, three textures (2048² body, 1024² hair and beard), 1.03 MB on disk. Outfits are the next step: fitted to this base (never the other way round) and hiding the body regions they cover.
 
 ## Blender MCP (run on your own machine)
 

@@ -48,6 +48,7 @@ export class StylePanel {
     for (const c of style.controls) this.#addControl(c);
     this.#buildPresetFolder();
     if (!this.controlsOpen) this.gui.close();
+    this.gui.domElement.hidden = !!this.hidden;
     this.gui.onOpenClose((g) => {
       if (g === this.gui) this.controlsOpen = !g._closed;
     });
@@ -110,6 +111,12 @@ export class StylePanel {
       if (this.statusEl) this.statusEl.textContent = 'Copy was blocked. Values are logged to the console.';
       console.log(json);
     }
+  }
+
+  /** Hide the controls entirely (the animation panel uses the same corner). */
+  setHidden(hidden) {
+    this.hidden = hidden;
+    if (this.gui) this.gui.domElement.hidden = hidden;
   }
 
   toggleControls() {

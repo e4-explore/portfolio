@@ -101,6 +101,14 @@ The result was a strong likeness at 487k triangles. Its flaws were listed openly
 - **Merge:** both changes were merged to `main` with `[skip post]`, so no auto-post to X (`8403e16`, `d5b82ac`).
 - **Tuning page:** the game published as an Artifact, with a Presets section (save, load, delete, mark as my pick, copy JSON, reset) backed by the artifact's database. The first publish failed because artifacts don't serve `.glb`, so the model ships as a self-contained glTF JSON (774 KB) behind a `VITE_CHARACTER_URL` build override.
 
+## Later in this chat
+
+The chat kept going after the first merge (it now has 43 turns):
+- **Turns 15–22:** the iteration-log skill, and documenting every merge (see [the first log commit](../README.md)).
+- **Turns 23–43:** suit v3, then starting over with the main character v2: new model, finger bones, Animation panel, Character viewer and Arcane as the default. That story is in [Merge: character-v2](../2026-12-01-merge-character-v2/README.md).
+
+Previews taken in Ethan's own Chrome (the Meshy site) are excluded from this log.
+
 ## Final result
 
 ![The game at normal zoom, Toon](images/096-t13-sent-game-view-toon.png)

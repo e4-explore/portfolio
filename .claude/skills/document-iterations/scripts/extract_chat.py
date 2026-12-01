@@ -137,7 +137,9 @@ def main_thread(rows):
     while last is not None and last["uuid"] not in seen:
         seen.add(last["uuid"])
         chain.append(last)
-        last = by_uuid.get(last.get("parentUuid"))
+        # A compaction starts a new chain (parentUuid null); logicalParentUuid links it back
+        # to the conversation before it, so long chats keep their early turns.
+        last = by_uuid.get(last.get("parentUuid") or last.get("logicalParentUuid"))
     chain.reverse()
     return chain
 

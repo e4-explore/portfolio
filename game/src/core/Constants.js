@@ -36,9 +36,9 @@ export const CAMERA = {
 };
 
 export const PLAYER = {
-  // Tiles / second. Was 2.6, but at 1.3 tiles tall that is ~3.8 m/s for a 1.9 m person (a jog).
-  // 1.6 is a brisk walk; the walk clip's playback rate is synced to whatever this is.
-  SPEED: 1.6,
+  // Tiles / second. At 1.3 tiles tall, 1 tile ≈ 1.45 m for a 1.88 m (6'2") person, so 0.75 tiles/s
+  // ≈ 1.08 m/s: an easy stroll. The Walk clip's rate follows this, so the feet never slide.
+  SPEED: 0.75, // tuned in the Animation panel
   TURN_SPEED: 14, // rad / second (slerp factor)
   START_TILE: { x: 4, z: 5 },
   WALK_CYCLE_HZ: 2.2,
@@ -55,11 +55,12 @@ export const PLAYER = {
   MODEL: {
     URL: 'assets/models/character.glb', // under public/, resolved against Vite's BASE_URL
     HEIGHT_TILES: 1.3,
+    HEIGHT_M: 1.88, // authored height in model units (6'2\" with the current hair); scale is based on this, not the bounding box
     IDLE_CLIP: 'Idle',
     WALK_CLIP: 'Walk',
     // Ground speed the Walk clip was authored for, in model units (m) per second at
     // playback rate 1: measured foot travel in Blender. timeScale = actual / this.
-    WALK_CLIP_MPS: 1.995,
+    WALK_CLIP_MPS: 1.264, // Meshy "Walking 2" on the v2 rig: 1.475 m of hip travel per 1.167 s cycle
     BLEND_RATE: 8, // idle↔walk crossfade sharpness (damp lambda)
   },
 };
@@ -94,6 +95,8 @@ export const PERF = {
 };
 
 export const STYLE = {
-  DEFAULT: 'toon',
-  STORAGE_KEY: 'iso-style-lab:style',
+  // Arcane is the chosen look for the game (Dec 2026); the others stay in the lab for comparison.
+  DEFAULT: 'arcane',
+  // v2: a fresh key so everyone starts on Arcane rather than a style their browser remembered.
+  STORAGE_KEY: 'iso-style-lab:style:v2',
 };
