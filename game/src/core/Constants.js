@@ -4,15 +4,17 @@
 export const IS_TOUCH = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 
 export const WORLD = {
-  TILES_X: 10,
-  TILES_Z: 10,
+  // The lawn around the house (1 tile ≈ 4.8 ft at HOUSE.FT). The house sits at the origin.
+  TILES_X: 24,
+  TILES_Z: 28,
   TILE_SIZE: 1,
   TILE_GAP: 0.04, // visual seam between tiles
   TILE_HEIGHT: 0.18,
   // Decorative trees placed outside the walkable grid (shows off instancing).
-  BORDER_TREE_COUNT: 70,
-  BORDER_RING_MIN: 1.2, // distance (tiles) beyond the grid edge
-  BORDER_RING_MAX: 4.5,
+  BORDER_TREE_COUNT: 90,
+  BORDER_RING_MIN: 1.5, // distance (tiles) beyond the grid edge
+  BORDER_RING_MAX: 6,
+  TREE_SCALE: [2.6, 3.4], // props were sized for a 10-tile toy board; the house sets real scale now
   SEED: 1337,
 };
 
@@ -22,13 +24,13 @@ export const CAMERA = {
   PITCH_DEG: Math.atan(0.5) * (180 / Math.PI),
   YAW_DEG: 45,
   DISTANCE: 40, // far enough that nothing clips; ortho so it doesn't affect size
-  VIEW_HEIGHT: 9, // world units visible vertically at zoom 1
-  FIT_WIDTH: 11, // ...but never fewer than this horizontally (keeps the board in frame in portrait)
+  VIEW_HEIGHT: 12, // world units visible vertically at zoom 1
+  FIT_WIDTH: 13, // ...but never fewer than this horizontally (keeps the house in frame in portrait)
   ZOOM_MIN: 0.5,
   ZOOM_MAX: 3,
   ZOOM_STEP: 1.12, // per wheel notch
   PAN_KEY_SPEED: 8, // world units / second at zoom 1
-  PAN_LIMIT: 9, // keep the target near the board
+  PAN_LIMIT: 14, // keep the target near the lot
   CLICK_DRAG_THRESHOLD_PX: 6, // below this a press counts as a click, not a pan
   TAP_DRAG_THRESHOLD_PX: 12, // fingers wobble more than mice
   NEAR: 0.1,
@@ -40,7 +42,7 @@ export const PLAYER = {
   // ≈ 1.08 m/s: an easy stroll. The Walk clip's rate follows this, so the feet never slide.
   SPEED: 0.75, // tuned in the Animation panel
   TURN_SPEED: 14, // rad / second (slerp factor)
-  START_TILE: { x: 4, z: 5 },
+  START_FT: { x: 50, z: -8 }, // house plan feet: the middle of the enclosed back porch
   WALK_CYCLE_HZ: 2.2,
   LIMB_SWING_RAD: 0.7,
   BOB_HEIGHT: 0.05,
@@ -63,6 +65,24 @@ export const PLAYER = {
     WALK_CLIP_MPS: 1.264, // Meshy "Walking 2" on the v2 rig: 1.475 m of hip travel per 1.167 s cycle
     BLEND_RATE: 8, // idle↔walk crossfade sharpness (damp lambda)
   },
+};
+
+// The house, built from its property-assessor sketch (see level/HouseData.js).
+// Plan coordinates are feet: x to the right as drawn, z toward the street.
+export const HOUSE = {
+  FT: 0.21, // world units (tiles) per foot → the 1.3-tile character is about 6'2"
+  ORIGIN_FT: { x: 29, z: 12 }, // plan point placed at the world origin (middle of the footprint)
+  WALL_HEIGHT_FT: 9,
+  WALL_THICKNESS_FT: 0.5,
+  CUT_HEIGHT_FT: 1.6, // "walls down" height when cut away, like The Sims
+  CUT_SPEED: 6, // walls sink/rise with this damp rate (1/s)
+};
+
+// Walking grid. Finer than the lawn tiles because doorways are only 3 ft wide.
+export const NAV = {
+  CELL_FT: 1,
+  AGENT_RADIUS_FT: 0.9, // walls/props are inflated by this so the body never clips them
+  SNAP_RADIUS_CELLS: 6, // a click on a wall or tree snaps to the nearest free spot within this
 };
 
 export const RENDER = {

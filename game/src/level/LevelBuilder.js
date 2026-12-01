@@ -8,38 +8,42 @@ import {
   Object3D,
   Vector3,
 } from 'three';
-import { WORLD } from '../core/Constants.js';
-import { GameState } from '../core/GameState.js';
+import { HOUSE, WORLD } from '../core/Constants.js';
 import { mulberry32 } from '../styles/shared/textures.js';
-import { paint, tileToWorld } from './geometry.js';
+import { ftToWorld, paint, tileToWorld } from './geometry.js';
 
 const _o = new Object3D();
 const _c = new Color();
 const _p = new Vector3();
 
-// Props placed on the walkable grid (these tiles become blocked for pathfinding).
-const GRID_PROPS = [
-  { type: 'tree', x: 1, z: 1 },
-  { type: 'tree', x: 2, z: 7 },
-  { type: 'tree', x: 7, z: 2 },
-  { type: 'tree', x: 8, z: 8 },
-  { type: 'tree', x: 6, z: 6 },
-  { type: 'rock', x: 3, z: 3 },
-  { type: 'rock', x: 7, z: 5 },
-  { type: 'rock', x: 1, z: 5 },
-  { type: 'crate', x: 5, z: 2 },
-  { type: 'crate', x: 4, z: 8 },
-  { type: 'crate', x: 5, z: 8 },
+// Yard props in house-plan feet (see level/HouseData.js). They block walking.
+// Placeholder landscaping: swap for the real trees once there are photos of the lot.
+const YARD_PROPS = [
+  { type: 'tree', x: -18, z: -36 },
+  { type: 'tree', x: -22, z: 12 },
+  { type: 'tree', x: -18, z: 58 },
+  { type: 'tree', x: 76, z: -40 },
+  { type: 'tree', x: 80, z: 8 },
+  { type: 'tree', x: 78, z: 46 },
+  { type: 'tree', x: 14, z: 66 },
+  { type: 'tree', x: 10, z: -48 },
+  { type: 'rock', x: -10, z: -14 },
+  { type: 'rock', x: 70, z: -16 },
+  { type: 'rock', x: 12, z: 46 },
+  { type: 'crate', x: 63, z: 46 },
+  { type: 'crate', x: 63, z: 49 },
 ];
+const PROP_RADIUS_FT = { tree: 1.6, rock: 1.6, crate: 1.4 };
 
 /**
  * Builds the board. Everything repeated is an InstancedMesh, so the whole world is
  * ~5 draw calls (+5 outline hulls) no matter how many tiles/trees there are.
  */
 export class LevelBuilder {
-  constructor({ scene, styles }) {
+  constructor({ scene, styles, nav }) {
     this.scene = scene;
     this.styles = styles;
+    this.nav = nav;
     this.rand = mulberry32(WORLD.SEED);
     this.disposables = [];
   }
@@ -86,10 +90,13 @@ export class LevelBuilder {
     const trees = [];
     const rocks = [];
     const crates = [];
-    for (const p of GRID_PROPS) {
-      GameState.blockedTiles.add(`${p.x},${p.z}`);
-      tileToWorld(p.x, p.z, WORLD, _p);
-      const item = { x: _p.x, z: _p.z, scale: 0.85 + this.rand() * 0.3, rot: this.rand() * Math.PI * 2 };
+    const [t0, t1] = WORLD.TREE_SCALE;
+    const treeScale = () => t0 + this.rand() * (t1 - t0);
+    for (const p of YARD_PROPS) {
+      this.nav.blockCircle(p.x, p.z, PROP_RADIUS_FT[p.type]);
+      ftToWorld(p.x, p.z, HOUSE, _p);
+      const scale = p.type === 'tree' ? treeScale() : p.type === 'rock' ? 2 + this.rand() * 0.6 : 1.4;
+      const item = { x: _p.x, z: _p.z, scale, rot: this.rand() * Math.PI * 2 };
       ({ tree: trees, rock: rocks, crate: crates })[p.type].push(item);
     }
 
@@ -102,7 +109,7 @@ export class LevelBuilder {
       const out = WORLD.BORDER_RING_MIN + this.rand() * (WORLD.BORDER_RING_MAX - WORLD.BORDER_RING_MIN);
       const x = side === 0 ? along : side === 1 ? along : side === 2 ? halfX + out : -halfX - out;
       const z = side === 0 ? halfZ + out : side === 1 ? -halfZ - out : along;
-      trees.push({ x, z, y: -WORLD.TILE_HEIGHT, scale: 0.8 + this.rand() * 0.7, rot: this.rand() * Math.PI * 2 });
+      trees.push({ x, z, y: -WORLD.TILE_HEIGHT, scale: treeScale(), rot: this.rand() * Math.PI * 2 });
     }
 
     this.#instanced('trunks', paint(new CylinderGeometry(0.07, 0.1, 0.5, 7).translate(0, 0.25, 0)), trees, () =>

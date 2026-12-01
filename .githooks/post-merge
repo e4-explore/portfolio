@@ -20,8 +20,9 @@ script="$root/.claude/skills/document-iterations/scripts/extract_chat.py"
 command -v python3 >/dev/null 2>&1 || exit 0
 
 cd "$root" || exit 0
+# Previews from the user's own Chrome (accounts, billing) stay out of logs unless overridden.
 # shellcheck disable=SC2086  # DOCUMENT_ITERATIONS_ARGS is deliberately word-split
-out=$(python3 "$script" --merge --since-commit ORIG_HEAD --head HEAD ${DOCUMENT_ITERATIONS_ARGS:-} 2>&1)
+out=$(python3 "$script" --merge --since-commit ORIG_HEAD --head HEAD ${DOCUMENT_ITERATIONS_ARGS:---exclude-tool claude-in-chrome --exclude-tool chrome.} 2>&1)
 status=$?
 if [ $status -ne 0 ]; then
   echo "document-iterations: skipped, the script failed:"

@@ -1,0 +1,257 @@
+<title>[street] House Model</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a homeowner looking at their own house
+   IDEA an architect's massing model built from the county assessor's sketch
+   PICTURE the house in 3D at true scale, orbitable, rooms labelled with sq ft
+   COLOUR stone ground, black ink, brick red for the brick walls, white panels
+   TYPE Schibsted Grotesk 700 + Schibsted Grotesk
+   LAYOUT laptop: model left (wide), areas table + source sketch right; phone: title, model, controls, table */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#ffffff,#211e1b);--ink:light-dark(#141210,#eeeae4);--muted:light-dark(#5d5750,#a79f95);--line:light-dark(#cfc9c0,#38332e);--brick:#c8371e;--brick-soft:light-dark(#f3d9d2,#3a1d16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{border-top:6px solid var(--ink)}
+h1{font-size:clamp(32px,4.4vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;font-weight:700}
+.lede{margin:0;max-width:68ch;color:var(--muted)}
+.lede b{color:var(--ink);font-weight:500}
+.grid{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1fr) 340px}}
+.stage{position:relative;height:clamp(380px,62vh,640px);background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.labels{position:absolute;inset:0;pointer-events:none}
+.tag{position:absolute;transform:translate(-50%,-50%);background:var(--panel);border:1px solid var(--ink);border-radius:3px;padding:2px 7px;font-size:13px;line-height:1.3;white-space:nowrap;text-align:center}
+.tag small{display:block;color:var(--muted);font-size:13px}
+.bar{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;pointer-events:none}
+.seg{display:flex;gap:0;background:var(--panel);border:1px solid var(--ink);border-radius:4px;overflow:hidden;pointer-events:auto}
+.seg button{font:inherit;font-size:14px;border:0;background:transparent;color:var(--ink);padding:0 12px;min-height:40px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible{outline:2px solid var(--brick);outline-offset:-2px}
+.hint{position:absolute;top:10px;left:12px;font-size:13px;color:var(--muted)}
+aside{display:grid;gap:20px;align-content:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px}
+.card h2{font-size:18px;margin:0 0 8px;letter-spacing:-.01em}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:6px 0;border-top:1px solid var(--line);vertical-align:top}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;padding-left:10px}
+td .c{color:var(--muted);font-size:13px}
+tr.tot td{border-top:2px solid var(--ink);font-weight:700}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:baseline}
+figure{margin:0}
+figure img{display:block;width:100%;border:1px solid var(--line);border-radius:4px;background:#fff}
+figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.cols{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cols h2{font-size:22px;margin:0 0 8px;letter-spacing:-.01em}
+.cols ul,.cols ol{margin:0;padding-left:20px}
+.cols li{margin-bottom:6px}
+.k{color:var(--brick);font-weight:700}
+</style>
+
+<header class="band"><div class="wrap">
+  <h1>The house, built from the county sketch</h1>
+  <p class="lede">A <b>1,710 sq ft one-storey brick ranch over a basement</b>, with an attached two-car garage, an enclosed back porch, an open porch and a small deck. The footprint and every wall length come from the county assessor sketch and are to scale. The roof shape, windows and colours are guesses until we have photos.</p>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap grid">
+  <div class="stage" id="stage">
+    <canvas id="c" aria-label="3D model of the house; drag to orbit, scroll or pinch to zoom"></canvas>
+    <div class="labels" id="labels"></div>
+    <div class="hint">Drag to orbit · scroll or pinch to zoom</div>
+    <div class="bar">
+      <div class="seg" role="group" aria-label="View">
+        <button id="v-iso" aria-pressed="true">3D</button><button id="v-front" aria-pressed="false">Front</button><button id="v-back" aria-pressed="false">Back</button><button id="v-top" aria-pressed="false">Plan</button>
+      </div>
+      <div class="seg" role="group" aria-label="Roof">
+        <button id="r-gable" aria-pressed="true">Gable</button><button id="r-hip" aria-pressed="false">Hip</button><button id="r-off" aria-pressed="false">No roof</button>
+      </div>
+      <div class="seg"><button id="t-labels" aria-pressed="true">Labels</button></div>
+    </div>
+  </div>
+
+  <aside>
+    <div class="card">
+      <h2>Areas from the sketch</h2>
+      <table id="areas"><tbody></tbody></table>
+    </div>
+    <figure class="card">
+      <img src="sketch.jpg" alt="county assessor sketch of [address] with dimensions" loading="lazy">
+      <figcaption>Source: the assessor's property-card sketch you shared. The circled numbers are square feet.</figcaption>
+    </figure>
+  </aside>
+</div></main>
+
+<section class="band" style="padding-top:0"><div class="wrap cols">
+  <div>
+    <h2>What's measured and what's guessed</h2>
+    <ul>
+      <li><span class="k">Measured:</span> the outline of every part, the 6×5 ft recessed front entry, the garage projecting 22 ft forward on the right, and the porch, sunroom and deck along the back.</li>
+      <li><span class="k">From the assessor codes:</span> brick on the house and garage, a basement under the house, a crawl space under the enclosed porch, and frame (siding) porches.</li>
+      <li><span class="k">Guessed:</span> 9 ft walls, a 6/12 roof pitch, the gable direction, and where the windows and doors sit.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>To make it look like your house</h2>
+    <ol>
+      <li>Save 4–6 photos from your old Zillow or Redfin listing: the front, the back, the sides, and the kitchen and living room if they're there.</li>
+      <li>Take a screenshot of the house from above in Google Maps satellite view, plus one Street View shot of the front.</li>
+      <li>Attach them here. I'll match the roof lines, window positions, brick and trim colours, and lay the satellite image under the model as the lot.</li>
+    </ol>
+  </div>
+</div></section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+// ---- Data: feet, x to the right (as drawn), z toward the street (front = bottom of the sketch)
+const C={brick:0xa8553f,siding:0xeeeae2,roof:0x4b4a48,slab:0xc9c3b8,wood:0xa0703f,trim:0xf7f5f0,glass:0x34404c,garage:0xe6e2da,grass:0x8d9f63,drive:0xa8a39a,door:0x3d2a22};
+const AREAS=[
+  {id:'L',name:'Living, west wing',code:'1s Br / B',sw:C.brick,area:900,pos:[15,18.5,15]},
+  {id:'R',name:'Living, east wing',code:'1s Br / B',sw:C.brick,area:810,pos:[46,18.5,8]},
+  {id:'G',name:'Two-car garage',code:'2CBrG',sw:C.brick,area:462,pos:[47.5,16,44]},
+  {id:'E',name:'Enclosed porch',code:'EFP / C',sw:C.siding,area:256,pos:[50,12,-8]},
+  {id:'O',name:'Open porch',code:'OFP',sw:C.slab,area:192,pos:[50,10.5,-22]},
+  {id:'D',name:'Wood deck',code:'WDDK',sw:C.wood,area:48,pos:[38,2.5,-3]},
+  {id:'S',name:'Front stoop',code:'MSTP',sw:C.slab,area:30,pos:[28,2,28.5]}
+];
+const CODES={'1s Br / B':'1-storey brick, basement','2CBrG':'2-car brick garage','EFP / C':'enclosed frame porch, crawl space','OFP':'open frame porch','WDDK':'wood deck','MSTP':'masonry stoop'};
+const living=AREAS.filter(a=>a.id==='L'||a.id==='R').reduce((s,a)=>s+a.area,0);
+const hex=n=>'#'+n.toString(16).padStart(6,'0');
+document.querySelector('#areas tbody').innerHTML=AREAS.map(a=>`<tr><td><span class="sw" style="background:${hex(a.sw)};border:1px solid #0003"></span>${a.name}<div class="c">${a.code}: ${CODES[a.code]}</div></td><td class="n">${a.area.toLocaleString()} sq ft</td></tr>`).join('')+`<tr class="tot"><td>Finished living area</td><td class="n">${living.toLocaleString()} sq ft</td></tr>`;
+
+// ---- Scene
+const stage=document.getElementById('stage'),canvas=document.getElementById('c'),labelsEl=document.getElementById('labels');
+THREE.ColorManagement.legacyMode=false;
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;
+const scene=new THREE.Scene();
+const fogCol=()=>new THREE.Color(getComputedStyle(stage).backgroundColor);scene.fog=new THREE.Fog(fogCol(),180,420);
+new MutationObserver(()=>scene.fog.color.copy(fogCol())).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const camera=new THREE.PerspectiveCamera(35,1,1,2000);
+const controls=new THREE.OrbitControls(camera,canvas);
+controls.enableDamping=true;controls.maxPolarAngle=Math.PI*0.495;controls.minDistance=30;controls.maxDistance=400;
+const CX=29,CZ=12; // model centre, so orbit pivots on the house
+const root=new THREE.Group();root.position.set(-CX,0,-CZ);scene.add(root);
+
+scene.add(new THREE.HemisphereLight(0xfdfbf5,0x6f6a5c,0.9));
+const sun=new THREE.DirectionalLight(0xfff3e0,1.6);
+sun.position.set(-60,90,70);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-70,right:70,top:70,bottom:-70,near:10,far:300});sun.shadow.bias=-0.0005;
+scene.add(sun);
+
+const mats={};const mat=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide}));
+function box(x0,x1,y0,y1,z0,z1,c,parent=root){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),mat(c));
+  m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);m.castShadow=m.receiveShadow=true;parent.add(m);return m;
+}
+// ground, driveway, walk
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),mat(C.grass));ground.rotation.x=-Math.PI/2;ground.position.set(CX,-0.02,CZ+20);ground.receiveShadow=true;root.add(ground);
+box(38,57,0,0.08,52,95,C.drive);box(26,30,0,0.08,30,56,C.drive);box(30,38,0,0.08,52,56,C.drive);
+
+// ---- Walls
+const H=9; // assumed wall height
+box(0,25,0,H,0,30,C.brick);box(25,31,0,H,0,25,C.brick); // west wing with recessed entry notch
+box(31,58,0,H,0,30,C.brick);                              // east wing
+box(37,58,0,H,30,52,C.brick);                             // garage
+box(42,58,0,8,-16,0,C.siding);                            // enclosed porch (frame)
+box(41.6,58.4,-1.2,0,-16.4,0.2,C.brick);                  // its crawl-space foundation lip
+box(42,58,0,0.7,-28,-16,C.slab);                          // open porch floor
+[[42.4,-27.6],[57.6,-27.6],[42.4,-16.4],[57.6,-16.4],[50,-27.6]].forEach(([x,z])=>box(x-0.25,x+0.25,0.7,8,z-0.25,z+0.25,C.trim));
+box(34,42,0,1.6,-6,0,C.wood);                             // deck
+for(let x=34.2;x<42;x+=1.9)box(x,x+0.15,1.6,4.6,-5.9,-5.75,C.wood);box(34,42,4.5,4.75,-6,-5.6,C.wood);
+box(25,31,0,0.5,25,30,C.slab);                            // masonry stoop
+box(30.6,31,0,H,29.6,30,C.trim);                          // corner post under roof extension
+
+// ---- Openings (guessed positions)
+function opening(face,a,b,y0,y1,kind){
+  const t=0.18,o=0.04;const glass=kind==='door'?C.door:kind==='garage'?C.garage:C.glass;
+  const [ax,at,dir]=face; // ax 'x' or 'z' = which coordinate is fixed
+  const add=(a0,a1,b0,b1,c,d)=>{const p0=Math.min(at+dir*o,at+dir*(o+d)),p1=Math.max(at+dir*o,at+dir*(o+d));return ax==='z'?box(a0,a1,b0,b1,p0,p1,c):box(p0,p1,b0,b1,a0,a1,c);};
+  const fix=(p,q,r,s,c,d)=>{const m=add(Math.min(p,q),Math.max(p,q),r,s,c,d);return m;};
+  fix(a-0.35,b+0.35,y0-0.35,y1+0.35,C.trim,t);fix(a,b,y0,y1,glass,t+0.06);
+  if(kind==='garage')for(let y=y0+1.4;y<y1;y+=1.4)fix(a,b,y-0.06,y,0xbdb7ac,t+0.1);
+  if(kind==='win')fix((a+b)/2-0.07,(a+b)/2+0.07,y0,y1,C.trim,t+0.1);
+}
+const F={front:['z',30,1],frontG:['z',52,1],notch:['z',25,1],back:['z',0,-1],west:['x',0,-1],east:['x',58,1],porchBack:['z',-16,-1],porchW:['x',42,-1],porchE:['x',58,1]};
+opening(F.notch,27,30,0.5,7.2,'door');
+opening(F.front,4,10,3,7,'win');opening(F.front,15,21,3,7,'win');opening(F.front,32.5,35.5,3,7,'win');
+opening(F.frontG,39.5,55.5,0,7,'garage');
+opening(F.west,6,10,3,7,'win');opening(F.west,19,24,3,7,'win');
+opening(F.back,5,10,3,7,'win');opening(F.back,16,22,3,7,'win');opening(F.back,35,41,1.6,8,'door');
+opening(F.east,4,9,3,7,'win');
+opening(F.porchBack,44,56,2.5,7,'win');opening(F.porchW,-14,-2,2.5,7,'win');opening(F.porchE,-14,-2,2.5,7,'win');
+
+// ---- Roofs: rect, ridge axis, eave height, pitch (rise/run), overhang, style
+const roofs=new THREE.Group();root.add(roofs);
+function roof(x0,x1,z0,z1,axis,h,p,o,style,ends=[true,true]){
+  const g=new THREE.Group();
+  const [u0,u1,v0,v1]=axis==='x'?[x0,x1,z0,z1]:[z0,z1,x0,x1];
+  const half=(v1-v0)/2,vc=(v0+v1)/2,top=h+half*p,ey=h-o*p;
+  const U0=u0-(ends[0]?o:0),U1=u1+(ends[1]?o:0),V0=v0-o,V1=v1+o;
+  const P=(u,y,v)=>axis==='x'?[u,y,v]:[v,y,u];
+  let tris=[];const q=(a,b,c,d)=>tris.push(a,b,c,a,c,d);
+  if(style==='hip'){
+    const r0=Math.min(u0+half,(u0+u1)/2),r1=Math.max(u1-half,(u0+u1)/2);
+    q(P(U0,ey,V0),P(U1,ey,V0),P(r1,top,vc),P(r0,top,vc));
+    q(P(U1,ey,V1),P(U0,ey,V1),P(r0,top,vc),P(r1,top,vc));
+    tris.push(P(U0,ey,V1),P(U0,ey,V0),P(r0,top,vc),P(U1,ey,V0),P(U1,ey,V1),P(r1,top,vc));
+  }else{
+    q(P(U0,ey,V0),P(U1,ey,V0),P(U1,top,vc),P(U0,top,vc));
+    q(P(U1,ey,V1),P(U0,ey,V1),P(U0,top,vc),P(U1,top,vc));
+    [[u0,ends[0]],[u1,ends[1]]].forEach(([u,show])=>{if(!show)return;
+      const gt=new THREE.BufferGeometry();gt.setAttribute('position',new THREE.Float32BufferAttribute([...P(u,h,v0),...P(u,h,v1),...P(u,top,vc)],3));gt.computeVertexNormals();
+      const m=new THREE.Mesh(gt,mat(C.brick===C.brick&&p<0.4?C.siding:C.brick));m.castShadow=true;g.add(m);});
+  }
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(tris.flat(),3));geo.computeVertexNormals();
+  const m=new THREE.Mesh(geo,mat(C.roof));m.castShadow=m.receiveShadow=true;g.add(m);
+  // fascia line for a crisp model edge
+  const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo,30),new THREE.LineBasicMaterial({color:0x1d1c1a}));g.add(e);
+  return g;
+}
+let roofStyle='gable';
+function buildRoofs(){
+  roofs.clear();if(roofStyle==='off')return;
+  roofs.add(roof(0,58,0,30,'x',H,0.5,1.5,roofStyle));                 // main house, 6/12
+  roofs.add(roof(37,58,18,52,'z',H,0.5,1.5,roofStyle==='hip'?'hip':'gable',[false,true])); // garage, buried into main roof
+  roofs.add(roof(42,58,-28,4,'z',8,0.33,1,'gable',[true,false]));     // porches, 4/12
+}
+buildRoofs();
+
+// ---- Labels projected onto the canvas
+labelsEl.innerHTML=AREAS.map(a=>`<div class="tag" data-id="${a.id}">${a.name}<small>${a.area.toLocaleString()} sq ft</small></div>`).join('');
+const tags=[...labelsEl.children].map((el,i)=>({el,v:new THREE.Vector3(...AREAS[i].pos).add(root.position)}));
+let showLabels=true;const tmp=new THREE.Vector3(),ray=new THREE.Raycaster(),dir=new THREE.Vector3();
+const solid=[];root.traverse(o=>{if(o.isMesh&&o!==ground)solid.push(o)});
+function placeLabels(){
+  const W=stage.clientWidth,Hh=stage.clientHeight;
+  tags.forEach(t=>{let vis=showLabels;if(vis){dir.copy(t.v).sub(camera.position);const d=dir.length();ray.set(camera.position,dir.normalize());ray.far=d-1;vis=ray.intersectObjects([...solid,...roofs.children.flatMap(g=>g.children.filter(c=>c.isMesh))],false).length===0;}tmp.copy(t.v).project(camera);vis=vis&&tmp.z<1;t.el.hidden=!vis;if(vis){t.el.style.left=((tmp.x+1)/2*W)+'px';t.el.style.top=((1-tmp.y)/2*Hh)+'px';}});
+}
+
+// ---- Views with a short eased move
+const VIEWS={iso:[72,62,92],front:[0,18,112],back:[-8,26,-105],top:[0,150,0.5]};
+let anim=null;
+function go(name){
+  const to=new THREE.Vector3(...VIEWS[name]);const from=camera.position.clone();const t0=performance.now();
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  anim=t=>{const k=reduce?1:Math.min(1,(t-t0)/700),e=1-Math.pow(1-k,3);camera.position.lerpVectors(from,to,e);controls.target.set(0,name==='top'?0:4,0);if(k>=1)anim=null;};
+  document.querySelectorAll('[id^=v-]').forEach(b=>b.setAttribute('aria-pressed',b.id==='v-'+name));
+}
+camera.position.set(...VIEWS.iso);controls.target.set(0,4,0);
+['iso','front','back','top'].forEach(n=>document.getElementById('v-'+n).onclick=()=>go(n));
+['gable','hip','off'].forEach(n=>document.getElementById('r-'+n).onclick=()=>{roofStyle=n;buildRoofs();document.querySelectorAll('[id^=r-]').forEach(b=>b.setAttribute('aria-pressed',b.id==='r-'+n));});
+document.getElementById('t-labels').onclick=e=>{showLabels=!showLabels;e.currentTarget.setAttribute('aria-pressed',showLabels);};
+
+const ro=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<520?48:35;camera.updateProjectionMatrix();});
+ro.observe(stage);
+renderer.setAnimationLoop(t=>{if(anim)anim(t);controls.update();renderer.render(scene,camera);placeLabels();});
+}
+</script>
