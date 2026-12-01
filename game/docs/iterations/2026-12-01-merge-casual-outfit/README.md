@@ -36,7 +36,7 @@ Six rounds of fit feedback followed, from "Pants are too baggy" to "A lot better
 - **Bad openings.** Welding seams at 2 cm collapsed the mesh. 3 mm worked, and openings are now defined by location rather than by every loose scan edge.
 - **Skin specks at the collar.** They turned out to be the beard piece's neck strip, not the body. The fix was hiding body cells by majority rule.
 - **Invisible tee band.** Its faces pointed inward, so whole pieces are now flipped to face outward.
-- **Wrong scale in the game.** Glossy skinned positions are quantized, so rest positions are now read through the skeleton.
+- **Wrong scale in the game.** glTF skinned positions are quantized, so rest positions are now read through the skeleton.
 
 ![First build](../2026-11-30-character-sheet-to-rigged-3d-model/images/252-t46-sent-casual-outfit.png)
 
