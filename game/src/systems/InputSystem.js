@@ -9,7 +9,7 @@ const _hit = new Vector3();
  *  - Left click / tap: move (emits INPUT_CLICK_GROUND)
  *  - Left drag / one-finger drag, or right/middle drag: pan
  *  - Wheel / pinch / +−: zoom toward cursor
- *  - WASD / arrows: pan · F: recenter · 1-5: style · H/B: hair/beard · N: animation
+ *  - WASD / arrows: pan · F: recenter · 1-5: style · H/B: hair/beard · O: outfit · N: animation
  */
 export class InputSystem {
   constructor({ canvas, rig, styleIds }) {
@@ -126,6 +126,7 @@ export class InputSystem {
     if (e.code === 'KeyF') EventBus.emit(Events.CAMERA_RECENTER);
     if (e.code === 'KeyH') EventBus.emit(Events.PLAYER_PART_TOGGLE, { part: 'hair' });
     if (e.code === 'KeyN') EventBus.emit(Events.ANIM_PANEL_TOGGLE);
+    if (e.code === 'KeyO') EventBus.emit(Events.PLAYER_PART_TOGGLE, { part: 'outfit' });
     if (e.code === 'KeyB') EventBus.emit(Events.PLAYER_PART_TOGGLE, { part: 'beard' });
     const digit = /^Digit([1-9])$/.exec(e.code);
     if (digit) {

@@ -26,6 +26,7 @@ Touch: tap to walk, one-finger drag to pan, pinch to zoom. The style row scrolls
 | `F` | Recenter on the character |
 | `1` – `5` | Toon / Spider-Verse / Arcane / Hades / Flat |
 | `H` / `B` | Hair / beard on or off |
+| `O` | Outfit on or off |
 | `N` (or **Anim**) | Animation panel |
 | **Model** button | Character viewer (`viewer.html`) |
 | `` ` `` | Toggle the stats panel |
@@ -129,6 +130,8 @@ The Stats panel's **Character** row shows `ready` or `fallback: <reason>`, since
 5. **Base head + swappable parts:** the body is a locked bald, clean-shaven base. Hair and beard were found in the head texture, painted out to skin in 3D (seam-free), the scalp pulled to a fixed skull ellipsoid, and the original hair/beard kept as separate shells (`Hair_Current`, `Beard_Current`) on the same skeleton with their own textures, kept at least 2.5 mm off the scalp. New haircuts/beards follow the `Hair_*` / `Beard_*` naming; `Player.togglePart()` shows/hides them. Body regions are tagged (`_region` attribute) for outfits to hide what they cover; `~/Blender/character/base_v2_manifest.json` holds a fingerprint of the locked body.
 6. **Scale:** the game scales from `PLAYER.MODEL.HEIGHT_M` (1.88), not the bounding box, so swapping parts never resizes him.
 7. **Export:** glTF from Blender, then `npx @gltf-transform/cli optimize in.glb character.glb --compress meshopt --texture-compress webp --simplify false --instance false`.
+
+8. **Outfits (first: casual — white tee, dark sweatpants, socks):** each garment is its own skinned mesh on the shared skeleton (`Outfit_*`), built from the base without touching it. The tee copies the body's chest, shoulders and sleeves (clean plane cuts, a crew neck snapped to an oval, scan holes fan-filled, relaxed so it spans hollows, kept clear of the body) plus a band that hangs straight from the chest to the hem (0.985 m, a couple of inches below the waistband); the sweatpants are two full-length legs that become halves of the hip outline above the crotch and meet at a centre seam: each leg hangs on a straight line from crotch to ankle and drapes from the seat (the cloth may only narrow slowly going down, so it bridges hollows), tapered at the ankle, elastic waist and cuffs; socks are a thin shell over the feet. Weights come from the body, colour is per vertex (no textures), and openings get turned-in hems. Each garment carries a hide map (glTF extras: a sparse 1 cm grid in model space); `src/gameplay/Outfits.js` drops body triangles with two or more covered corners while it's worn (body 24k → 11.5k triangles dressed) and restores them when it's off. Scripts: `build_casual.py`, `build_tee.py`, `build_pants.py`.
 
 Budget: ~28.3k triangles (body 24k + hair 3.5k + beard 0.8k), 54 joints, three textures (2048² body, 1024² hair and beard), 1.03 MB on disk. Outfits are the next step: fitted to this base (never the other way round) and hiding the body regions they cover.
 

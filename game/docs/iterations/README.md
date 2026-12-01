@@ -4,4 +4,4 @@ How the game was built: prompts, images, previews, artifacts and decisions. A lo
 
 - [Merge: character-v2](2026-12-01-merge-character-v2/README.md) · 2026-12-01 · merge · 1 chat, 0 prompts · [timeline](2026-12-01-merge-character-v2/timeline.md)
 - [I'm starting a browser-based 3D game with an isometric camer](2026-11-30-style-lab-to-the-house/README.md) · 2026-11-30 · chat · 1 chat, 17 prompts · [timeline](2026-11-30-style-lab-to-the-house/timeline.md)
-- [Character sheet to rigged 3D model](2026-11-30-character-sheet-to-rigged-3d-model/README.md) · 2026-11-30 · chat · 1 chat, 43 prompts · [timeline](2026-11-30-character-sheet-to-rigged-3d-model/timeline.md)
+- [Character sheet to rigged 3D model](2026-11-30-character-sheet-to-rigged-3d-model/README.md) · 2026-11-30 · chat · 1 chat, 53 prompts · [timeline](2026-11-30-character-sheet-to-rigged-3d-model/timeline.md)
