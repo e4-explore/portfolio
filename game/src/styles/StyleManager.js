@@ -5,6 +5,8 @@ import { GameState } from '../core/GameState.js';
 import { STYLE } from '../core/Constants.js';
 import { STYLE_FACTORIES } from './index.js';
 import { createMapVariant } from './shared/materials.js';
+import { TUNED_STYLE_DEFAULTS } from './tuned.js';
+import { applyValues } from '../ui/Presets.js';
 
 // Owns every style instance and every "styleable" mesh. Switching style is just
 // reassigning one shared material per role (surface / ground / outline), toggling the
@@ -16,6 +18,7 @@ export class StyleManager {
     this.camera = camera;
     this.post = post;
     this.styles = STYLE_FACTORIES.map((create) => create());
+    for (const s of this.styles) if (TUNED_STYLE_DEFAULTS[s.id]) applyValues(s, TUNED_STYLE_DEFAULTS[s.id]);
     this.byId = new Map(this.styles.map((s) => [s.id, s]));
     this.entries = [];
     this.outlineGeoCache = new WeakMap();

@@ -12,6 +12,7 @@ import { StyleManager } from '../styles/StyleManager.js';
 import { frameUniforms } from '../styles/shared/frameUniforms.js';
 import { DebugPanel } from '../ui/DebugPanel.js';
 import { StylePanel } from '../ui/StylePanel.js';
+import { AnimPanel } from '../ui/AnimPanel.js';
 
 // Orchestrator: creates systems, wires events, runs the loop. No gameplay logic here.
 export class Game {
@@ -49,6 +50,12 @@ export class Game {
 
     this.debug = new DebugPanel(document.body, { hidden: IS_TOUCH });
     this.stylePanel = new StylePanel(document.body, this.styles.styles, { collapsed: IS_TOUCH });
+    // Both panels sit in the same corner: opening one closes the other.
+    this.animPanel = new AnimPanel(this.player, {
+      onOpen: () => this.stylePanel.setHidden(true),
+      onClose: () => this.stylePanel.setHidden(false),
+    });
+    EventBus.on(Events.ANIM_PANEL_TOGGLE, () => this.animPanel.toggle());
     this.#addHelp();
     this.#addActionBar();
     this.adaptive = new AdaptiveResolution(() => this.#resize());
@@ -106,7 +113,7 @@ export class Game {
     el.className = 'panel help';
     el.innerHTML =
       '<b>Click</b> move · <b>Drag</b>/<b>WASD</b> pan · <b>Wheel</b>/<b>pinch</b> zoom · ' +
-      '<b>F</b> recenter · <b>1-5</b> style · <b>`</b> stats';
+      '<b>F</b> recenter · <b>1-5</b> style · <b>H</b>/<b>B</b> hair/beard · <b>N</b> animation · <b>`</b> stats';
     document.body.appendChild(el);
   }
 
@@ -117,7 +124,9 @@ export class Game {
     const actions = [
       ['Center', 'Recenter on character (F)', () => EventBus.emit(Events.CAMERA_RECENTER)],
       ['Stats', 'Toggle stats (`)', () => this.debug.toggle()],
-      ['Tweak', 'Show style controls', () => this.stylePanel.toggleControls()],
+      ['Tweak', 'Show style controls', () => (this.animPanel.close(), this.stylePanel.toggleControls())],
+      ['Anim', 'Animation tuner (N)', () => this.animPanel.toggle()],
+      ['Model', 'Character viewer: the model alone, any angle', () => (location.href = `${import.meta.env.BASE_URL}viewer.html`)],
     ];
     for (const [label, title, fn] of actions) {
       const b = document.createElement('button');

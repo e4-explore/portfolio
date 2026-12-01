@@ -175,3 +175,23 @@ button:active { transform: translateY(1px); }
     max-height: calc(100vh - 2 * var(--gap) - 66px - var(--safe-t) - var(--safe-b));
   }
 }
+
+/* Panels hidden with the `hidden` attribute (lil-gui's own display rule would otherwise win). */
+.lil-gui[hidden] { display: none !important; }
+
+/* ---------- Character viewer ---------- */
+.lil-gui.viewer-gui {
+  --background-color: var(--panel-bg);
+  position: fixed;
+  top: calc(var(--gap) + var(--safe-t));
+  left: calc(var(--gap) + var(--safe-l));
+  max-height: calc(100vh - 2 * var(--gap));
+  overflow-y: auto;
+  border-radius: 8px;
+  z-index: 10;
+}
+.viewer-back { display: block; padding: 8px 8px 6px; color: var(--muted); text-decoration: none; }
+.viewer-back:hover { color: #fff; }
+@media (max-width: 720px) {
+  .lil-gui.viewer-gui { width: auto !important; right: calc(var(--gap) + var(--safe-r)); max-height: 30vh; }
+}

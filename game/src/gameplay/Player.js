@@ -19,6 +19,7 @@ import { EventBus, Events } from '../core/EventBus.js';
 import { GameState } from '../core/GameState.js';
 import { inBounds, paint, tileToWorld, worldToTile } from '../level/geometry.js';
 import { findPath } from '../systems/Pathfinding.js';
+import { PoseAdjust } from './PoseAdjust.js';
 
 const _v = new Vector3();
 const TWOS_STEP = 1 / 12; // "animating on twos" at 24 fps = 12 poses / second
@@ -45,6 +46,9 @@ export class Player {
     this.poseTime = 0;
     this.disposables = [];
     this.mixer = null;
+    this.pose = null; // PoseAdjust layer, once the model is in
+    // Animation-panel preview: 'auto' follows movement; 'idle' / 'walk' force a clip in place.
+    this.preview = { mode: 'auto', paused: false, scrub: 0, playback: 1, cycleSecs: 3 };
 
     if (loadAssets) {
       EventBus.emit(Events.PLAYER_MODEL, { status: 'loading' });
@@ -66,6 +70,7 @@ export class Player {
     scene.add(this.root);
 
     EventBus.on(Events.INPUT_CLICK_GROUND, ({ x, z }) => this.moveToWorld(x, z));
+    EventBus.on(Events.PLAYER_PART_TOGGLE, ({ part }) => this.togglePart(part));
   }
 
   #part(geo, color, parent, { x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1 } = {}) {
@@ -114,8 +119,10 @@ export class Player {
     const gltf = await assets.loadModel(`${import.meta.env.BASE_URL}${url}`);
     const model = gltf.scene;
 
-    // Scale to HEIGHT_TILES. The glTF is authored facing +Z, which is what heading expects.
-    const height = new Box3().setFromObject(model).getSize(_v).y;
+    // Scale to HEIGHT_TILES from the character's fixed authored height, not its bounding box:
+    // swapping hair or outfits changes the box, and must never change his size.
+    // The glTF is authored facing +Z, which is what heading expects.
+    const height = M.HEIGHT_M ?? new Box3().setFromObject(model).getSize(_v).y;
     this.modelScale = (M.HEIGHT_TILES * WORLD.TILE_SIZE) / height;
     model.scale.setScalar(this.modelScale);
 
@@ -142,7 +149,8 @@ export class Player {
     this.walkAction = this.mixer.clipAction(clip(M.WALK_CLIP)).play();
     this.walkAction.setEffectiveWeight(0);
     // Feet keep pace with the ground: rate = actual speed / speed the clip was authored at.
-    this.walkAction.timeScale = (PLAYER.SPEED * WORLD.TILE_SIZE) / (M.WALK_CLIP_MPS * this.modelScale);
+    this.#syncWalkRate();
+    this.pose = new PoseAdjust(model, clip(M.WALK_CLIP));
     this.onModelReady?.();
   }
 
@@ -178,6 +186,30 @@ export class Player {
     this.marker.renderOrder = 1;
     this.scene.add(this.marker);
     this.disposables.push(geo, this.markerMat);
+  }
+
+  /**
+   * Show/hide a swappable part (hair, beard; later outfits). Parts are separate skinned meshes on the
+   * shared skeleton, named `<Part>_<Variant>` (e.g. Hair_Current); the bald, shaven body never changes.
+   */
+  togglePart(part) {
+    if (!this.model) return;
+    const prefix = part[0].toUpperCase() + part.slice(1) + '_';
+    this.model.traverse((o) => {
+      // The outline hull is a child, so hiding the part hides its outline too; never flip the hull itself.
+      if (o.isSkinnedMesh && o.name.startsWith(prefix) && !o.name.endsWith(':outline')) o.visible = !o.visible;
+    });
+  }
+
+  #syncWalkRate() {
+    const M = PLAYER.MODEL;
+    this.walkAction.timeScale = (PLAYER.SPEED * WORLD.TILE_SIZE) / (M.WALK_CLIP_MPS * this.modelScale);
+  }
+
+  /** Ground speed in tiles/s; the Walk clip's rate follows so the feet don't slide. */
+  setMoveSpeed(tilesPerSec) {
+    PLAYER.SPEED = tilesPerSec;
+    if (this.walkAction) this.#syncWalkRate();
   }
 
   get position() {
@@ -259,14 +291,25 @@ export class Player {
     this.poseTime += step;
 
     const moving = GameState.player.moving;
-    const target = moving ? 1 : 0;
+    const pv = this.preview;
+    const cycling = pv.mode === 'cycle' && Math.floor(this.poseTime / pv.cycleSecs) % 2 === 0;
+    const target = pv.mode === 'walk' || cycling ? 1 : pv.mode === 'idle' || pv.mode === 'cycle' ? 0 : moving ? 1 : 0;
 
     if (this.mixer) {
       // Crossfade by weight (both clips keep running, so walk resumes mid-stride cleanly).
       this.walkBlend = MathUtils.damp(this.walkBlend ?? 0, target, PLAYER.MODEL.BLEND_RATE, step);
       this.walkAction.setEffectiveWeight(this.walkBlend);
       this.idleAction.setEffectiveWeight(1 - this.walkBlend);
-      this.mixer.update(step); // on twos this is called 12×/s with the accumulated time
+      if (pv.paused) {
+        // Scrub: both clips to the same fraction of their cycle, then re-pose without advancing.
+        for (const a of [this.idleAction, this.walkAction]) a.time = pv.scrub * a.getClip().duration;
+        this.mixer.update(0);
+      } else {
+        this.mixer.update(step * pv.playback); // on twos: called 12×/s with the accumulated time
+        pv.scrub = (this.walkBlend > 0.5 ? this.walkAction : this.idleAction).time /
+          (this.walkBlend > 0.5 ? this.walkAction : this.idleAction).getClip().duration;
+      }
+      this.pose?.apply(this.walkBlend);
       return;
     }
     if (!this.legL) return; // fallback body not built yet

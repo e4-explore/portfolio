@@ -40,5 +40,7 @@ export const Events = {
   STYLE_CHANGED: 'style:changed', // { id }
   STYLE_REQUEST: 'style:request', // { id }
   CAMERA_RECENTER: 'camera:recenter',
+  ANIM_PANEL_TOGGLE: 'ui:anim-panel-toggle',
+  PLAYER_PART_TOGGLE: 'player:part-toggle', // { part: 'hair' | 'beard' }
   PLAYER_MODEL: 'player:model', // { status: 'loading' | 'ready' | 'fallback', detail? }
 };
