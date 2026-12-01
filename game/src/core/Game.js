@@ -128,7 +128,7 @@ export class Game {
     el.className = 'panel help';
     el.innerHTML =
       '<b>Click</b> move · <b>Drag</b>/<b>WASD</b> pan · <b>Wheel</b>/<b>pinch</b> zoom · ' +
-      '<b>F</b> recenter · <b>1-5</b> style · <b>H</b>/<b>B</b> hair/beard · <b>N</b> animation · <b>`</b> stats';
+      '<b>F</b> recenter · <b>1-5</b> style · <b>H</b>/<b>B</b> hair/beard · <b>O</b> outfit · <b>N</b> animation · <b>`</b> stats';
     document.body.appendChild(el);
   }
 

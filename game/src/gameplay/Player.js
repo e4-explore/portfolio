@@ -19,6 +19,7 @@ import { EventBus, Events } from '../core/EventBus.js';
 import { GameState } from '../core/GameState.js';
 import { ftToWorld, paint, worldToFt } from '../level/geometry.js';
 import { PoseAdjust } from './PoseAdjust.js';
+import { BodyHider } from './Outfits.js';
 
 const _v = new Vector3();
 const TWOS_STEP = 1 / 12; // "animating on twos" at 24 fps = 12 poses / second
@@ -140,6 +141,9 @@ export class Player {
     });
     this.body.add(model);
     this.model = model;
+    // Outfits: drop the body triangles each worn garment covers (the base itself never changes).
+    this.outfits = new BodyHider(model);
+    this.outfits.update();
 
     const clip = (name) => {
       const c = gltf.animations.find((a) => a.name === name);
@@ -201,6 +205,7 @@ export class Player {
       // The outline hull is a child, so hiding the part hides its outline too; never flip the hull itself.
       if (o.isSkinnedMesh && o.name.startsWith(prefix) && !o.name.endsWith(':outline')) o.visible = !o.visible;
     });
+    if (part === 'outfit') this.outfits?.update();
   }
 
   #syncWalkRate() {

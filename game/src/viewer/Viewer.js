@@ -23,6 +23,7 @@ import GUI from 'lil-gui';
 import { PLAYER, WORLD } from '../core/Constants.js';
 import { AssetLoader } from '../level/AssetLoader.js';
 import { PoseAdjust } from '../gameplay/PoseAdjust.js';
+import { BodyHider } from '../gameplay/Outfits.js';
 import { AnimPanel } from '../ui/AnimPanel.js';
 
 const M = PLAYER.MODEL;
@@ -74,7 +75,7 @@ export class Viewer {
     this.preview = { mode: 'walk', paused: false, scrub: 0, playback: 1, cycleSecs: 3 };
     this.time = 0;
     this.pose = null;
-    this.opts = { turntable: false, treadmill: true, skeleton: false, hair: true, beard: true };
+    this.opts = { turntable: false, treadmill: true, skeleton: false, hair: true, beard: true, outfit: true };
 
     this.clock = new Clock();
     this.#setView('Three-quarter');
@@ -84,6 +85,7 @@ export class Viewer {
       if (e.target instanceof HTMLInputElement) return;
       if (e.code === 'KeyH') this.#toggle('hair');
       if (e.code === 'KeyB') this.#toggle('beard');
+      if (e.code === 'KeyO') this.#toggle('outfit');
       if (e.code === 'KeyT') this.#toggle('turntable');
       if (e.code === 'Space') { this.preview.paused = !this.preview.paused; e.preventDefault(); }
       const views = Object.keys(VIEWS);
@@ -104,10 +106,13 @@ export class Viewer {
       o.castShadow = true;
       o.frustumCulled = false; // skinned bounds don't follow the animation
       const map = o.material.map;
-      o.material = new MeshStandardMaterial({ map, roughness: 0.75, metalness: 0 });
+      const vertexColors = !map && !!o.geometry.getAttribute('color'); // garments: per-vertex fabric colour
+      o.material = new MeshStandardMaterial({ map, vertexColors, roughness: vertexColors ? 0.9 : 0.75, metalness: 0 });
     });
     this.scene.add(model);
     this.model = model;
+    this.outfits = new BodyHider(model);
+    this.outfits.update();
     this.skeleton = new SkeletonHelper(model);
     this.skeleton.visible = this.opts.skeleton;
     this.scene.add(this.skeleton);
@@ -181,7 +186,9 @@ export class Viewer {
     this.model?.traverse((o) => {
       if (o.isSkinnedMesh && o.name.startsWith('Hair_')) o.visible = this.opts.hair;
       if (o.isSkinnedMesh && o.name.startsWith('Beard_')) o.visible = this.opts.beard;
+      if (o.isSkinnedMesh && o.name.startsWith('Outfit_')) o.visible = this.opts.outfit;
     });
+    this.outfits?.update();
   }
 
   #buildViewPanel() {
@@ -196,6 +203,7 @@ export class Viewer {
     show.add(this.opts, 'skeleton').name('Skeleton').onChange(() => this.#applyOpts());
     show.add(this.opts, 'hair').name('Hair (H)').onChange(() => this.#applyOpts());
     show.add(this.opts, 'beard').name('Beard (B)').onChange(() => this.#applyOpts());
+    show.add(this.opts, 'outfit').name('Outfit (O)').onChange(() => this.#applyOpts());
     const back = document.createElement('a');
     back.href = `${import.meta.env.BASE_URL}`;
     back.textContent = '← Back to the game';
