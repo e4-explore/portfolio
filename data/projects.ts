@@ -886,12 +886,12 @@ export const projects: ProjectDetails[] = [
     sections: [],
   },
   {
-    slug: "simgrove",
+    slug: "the-groves",
     projectType: "vibe",
-    title: "SimGrove",
-    subtitle: "My actual house, Sims-style. Plumbob sold separately.",
+    title: "The Groves",
+    subtitle: "My life, but in Sim form.",
     description:
-      "Sul sul. My real ranch house rebuilt as a walkable little world: click to wander room to room, walls drop away as you go in, five render styles.",
+      "My real ranch house rebuilt as a walkable little world: click to wander room to room, and the walls drop away as you go in.",
     tags: ["AI Experiment", "Claude Code", "Three.js"],
     thumbnail: "/projects/house-in-3d/thumbnail.jpg",
     heroImage: "/projects/house-in-3d/thumbnail.jpg",
