@@ -52,6 +52,7 @@ export const CAMERA = {
   BEHIND_ZOOM: 3,
   BEHIND_CLIP: 7, // ≥ (view half-height / zoom) / sin(pitch), so the floor in front stays drawn
   FOLLOW_RATE: 3, // 1/s damping toward the character's back
+  FOLLOW_TARGET_RATE: 4, // 1/s: how tightly the overhead camera trails the character
   // Opening shot: start behind the character, then pull out to the overhead view.
   INTRO_FLYOUT: true,
   INTRO_HOLD_SECONDS: 0.8,
@@ -136,8 +137,8 @@ export const PERF = {
 };
 
 export const STYLE = {
-  // Arcane is the chosen look for the game (Dec 2026); the others stay in the lab for comparison.
-  DEFAULT: 'arcane',
-  // v2: a fresh key so everyone starts on Arcane rather than a style their browser remembered.
-  STORAGE_KEY: 'iso-style-lab:style:v2',
+  // Hades is the chosen look for the game (Dec 2026); the others stay in the lab for comparison.
+  DEFAULT: 'hades',
+  // v3: a fresh key so everyone starts on Hades rather than a style their browser remembered.
+  STORAGE_KEY: 'iso-style-lab:style:v3',
 };

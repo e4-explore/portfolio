@@ -78,7 +78,9 @@ export class Game {
     this.adaptive = new AdaptiveResolution(() => this.#resize());
     EventBus.on(Events.STYLE_CHANGED, () => this.adaptive.reset());
 
-    EventBus.on(Events.CAMERA_RECENTER, () => this.rig.centerOn(this.player.position));
+    // The camera trails the character; panning lets go, walking or Follow (F) picks it back up.
+    EventBus.on(Events.CAMERA_RECENTER, () => this.rig.resumeFollow());
+    EventBus.on(Events.INPUT_CLICK_GROUND, () => this.rig.resumeFollow());
     EventBus.on(Events.CAMERA_BEHIND_TOGGLE, () => this.rig.toggleBehind(this.player));
     EventBus.on(Events.CAMERA_RESET_VIEW, () => this.rig.resetView());
     EventBus.on(Events.CAMERA_ROTATE_STEP, ({ sign }) => this.rig.rotateStep(sign));
@@ -148,7 +150,7 @@ export class Game {
     el.innerHTML =
       '<b>Click</b> move · <b>Drag</b>/<b>WASD</b> pan · <b>Right-drag</b>/<b>Q E</b>/<b>twist</b> orbit · <b>Z X</b> tilt · ' +
       '<b>C</b> behind · <b>R</b> reset angle · <b>Wheel</b>/<b>pinch</b> zoom · ' +
-      '<b>F</b> recenter · <b>1-5</b> style · <b>H</b>/<b>B</b> hair/beard · <b>O</b> outfit · <b>N</b> animation · <b>`</b> stats';
+      '<b>F</b> follow · <b>1-5</b> style · <b>H</b>/<b>B</b> hair/beard · <b>O</b> outfit · <b>N</b> animation · <b>`</b> stats';
     document.body.appendChild(el);
   }
 
@@ -160,7 +162,7 @@ export class Game {
       ['⟲', 'Orbit left (Q)', () => EventBus.emit(Events.CAMERA_ROTATE_STEP, { sign: -1 })],
       ['⟳', 'Orbit right (E)', () => EventBus.emit(Events.CAMERA_ROTATE_STEP, { sign: 1 })],
       ['Behind', 'Behind the character / back out (C)', () => EventBus.emit(Events.CAMERA_BEHIND_TOGGLE)],
-      ['Center', 'Recenter on character (F)', () => EventBus.emit(Events.CAMERA_RECENTER)],
+      ['Follow', 'Follow the character (F)', () => EventBus.emit(Events.CAMERA_RECENTER)],
       ['Stats', 'Toggle stats (`)', () => this.debug.toggle()],
       ['Tweak', 'Show style controls', () => (this.animPanel.close(), this.stylePanel.toggleControls())],
       ['Anim', 'Animation tuner (N)', () => this.animPanel.toggle()],
@@ -172,6 +174,16 @@ export class Game {
       b.title = title;
       b.addEventListener('click', fn);
       bar.appendChild(b);
+      if (label === 'Follow') {
+        // Lit while the camera is on the character; dim once a pan has let go.
+        const sync = (mode) => {
+          const on = mode !== 'free';
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-pressed', String(on));
+        };
+        this.rig.onModeChange = sync;
+        sync(this.rig.mode);
+      }
     }
     document.body.appendChild(bar);
   }

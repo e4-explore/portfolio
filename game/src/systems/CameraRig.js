@@ -16,6 +16,9 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2); // ea
  *  - yaw: full 360° around the target · pitch: clamped between CAMERA.PITCH_MIN/MAX_DEG
  *  - pan moves the target; zoom changes camera.zoom (no frustum rebuild per notch)
  *  - flyTo() eases yaw, pitch, zoom, target and the near clip to a new view
+ *  - 'follow' (default): the view trails the character. Panning switches to 'free' so you can
+ *    look around; walking, F or the Follow button pick the character back up. Zoom and orbit
+ *    keep following.
  *  - 'behind' mode follows the character from low behind its back. The near plane is pushed
  *    up to just behind the character so trees and walls between it and the camera drop out
  *    (an orthographic camera would otherwise see them all).
@@ -30,7 +33,8 @@ export class CameraRig {
     this.right = new Vector3(); // screen-aligned pan axes on the ground plane
     this.forward = new Vector3();
     this.viewport = { width: 1, height: 1 };
-    this.mode = 'iso'; // 'iso' | 'behind'
+    this.mode = 'follow'; // 'follow' | 'free' | 'behind'
+    this.onModeChange = null; // (mode) => void, for the Follow button
     this.flight = null;
     this.behindYaw = 0; // manual orbit on top of the follow while behind
     this.saved = null; // the view to fly back to when leaving 'behind'
@@ -45,6 +49,17 @@ export class CameraRig {
 
   get busy() {
     return !!this.flight;
+  }
+
+  #setMode(mode) {
+    if (mode === this.mode) return;
+    this.mode = mode;
+    this.onModeChange?.(mode);
+  }
+
+  /** Trail the character again (after a pan). */
+  resumeFollow() {
+    if (this.mode === 'free') this.#setMode('follow');
   }
 
   #applyAngles() {
@@ -93,6 +108,11 @@ export class CameraRig {
       const goal = subject.heading + Math.PI + this.behindYaw;
       const k = 1 - Math.exp(-CAMERA.FOLLOW_RATE * dt);
       this.yaw += wrap(goal - this.yaw) * k;
+      this.target.x += (p.x - this.target.x) * k;
+      this.target.z += (p.z - this.target.z) * k;
+    } else if (this.mode === 'follow' && subject) {
+      const p = subject.position;
+      const k = 1 - Math.exp(-CAMERA.FOLLOW_TARGET_RATE * dt);
       this.target.x += (p.x - this.target.x) * k;
       this.target.z += (p.z - this.target.z) * k;
     }
@@ -145,7 +165,7 @@ export class CameraRig {
     if (this.mode === 'behind') return;
     this.saved = this.flight ? { ...this.flight.to } : this.#snapshot();
     this.flight = null;
-    this.mode = 'behind';
+    this.#setMode('behind');
     this.behindYaw = 0;
     const to = {
       yaw: subject.heading + Math.PI,
@@ -161,10 +181,10 @@ export class CameraRig {
     } else this.flyTo(to, CAMERA.FLY_SECONDS);
   }
 
-  /** Pull back out to the saved (or default) overhead view. */
-  exitBehind(dur = CAMERA.FLY_OUT_SECONDS) {
+  /** Pull back out to the saved (or default) overhead view; `then` is the mode afterwards. */
+  exitBehind(dur = CAMERA.FLY_OUT_SECONDS, then = 'follow') {
     if (this.mode !== 'behind') return;
-    this.mode = 'iso';
+    this.#setMode(then);
     const back = this.saved ?? {};
     this.flyTo(
       {
@@ -195,7 +215,8 @@ export class CameraRig {
   /** Drag-pan: keep the ground point under the cursor glued to it. */
   panByScreen(fromX, fromY, toX, toY) {
     if (this.flight) return;
-    if (this.mode === 'behind') return this.exitBehind(); // panning means "let me look around"
+    if (this.mode === 'behind') return this.exitBehind(CAMERA.FLY_OUT_SECONDS, 'free'); // "let me look around"
+    this.#setMode('free');
     if (!this.screenToGround(fromX, fromY, _a) || !this.screenToGround(toX, toY, _b)) return;
     this.target.add(_a.sub(_b));
     this.#clamp();
@@ -205,7 +226,8 @@ export class CameraRig {
   /** Keyboard pan in screen directions, scaled so speed feels constant at any zoom. */
   panByAxes(dx, dy, dt) {
     if (this.flight) return;
-    if (this.mode === 'behind') return this.exitBehind();
+    if (this.mode === 'behind') return this.exitBehind(CAMERA.FLY_OUT_SECONDS, 'free');
+    this.#setMode('free');
     const s = (CAMERA.PAN_KEY_SPEED * dt) / this.camera.zoom;
     this.target.addScaledVector(this.right, dx * s).addScaledVector(this.forward, dy * s);
     this.#clamp();
@@ -226,6 +248,7 @@ export class CameraRig {
     this.update();
   }
 
+  /** Jump straight to a point (start-up). */
   centerOn(pos) {
     if (this.flight) return;
     this.target.set(pos.x, 0, pos.z);

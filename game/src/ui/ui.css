@@ -84,7 +84,7 @@ button:active { transform: translateY(1px); }
   max-width: calc(100vw - 2 * var(--gap) - var(--safe-l) - var(--safe-r));
 }
 .styles .buttons { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
-.styles button.active { background: var(--accent); color: #1a1420; border-color: var(--accent); }
+.styles button.active, .actions button.active { background: var(--accent); color: #1a1420; border-color: var(--accent); }
 .styles kbd { font: inherit; opacity: 0.6; margin-right: 6px; }
 .styles .blurb { margin-top: 6px; color: var(--muted); }
 
