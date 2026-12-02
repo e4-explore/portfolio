@@ -152,7 +152,8 @@ export class ScreenPortal {
           const yaw = CAMERA.YAW_DEG * D2R;
           const pitch = CAMERA.PITCH_DEG * D2R;
           this.rig.jumpTo(this.#closeView(yaw, pitch));
-          this.rig.flyTo({ yaw, pitch, zoom: INTRO.ZOOM_OUT, x: p.x, z: p.z }, INTRO.FLY);
+          // Pan late so the monitor stays near the middle while the zoom does the work.
+          this.rig.flyTo({ yaw, pitch, zoom: INTRO.ZOOM_OUT, x: p.x, z: p.z }, INTRO.FLY, { panLag: 2.2 });
           this.state = 'in';
         }
         break;
@@ -180,7 +181,7 @@ export class ScreenPortal {
         this.#blend(1);
         this.el.style.opacity = String(MathUtils.clamp(this.t / EXIT.FADE, 0, 1));
         if (this.t >= EXIT.FADE) {
-          this.rig.flyTo(this.#closeView(this.rig.yaw, this.rig.pitch), EXIT.FLY);
+          this.rig.flyTo(this.#closeView(this.rig.yaw, this.rig.pitch), EXIT.FLY, { panLag: 0.45 }); // centre the monitor early
           this.state = 'exitFly';
         }
         break;

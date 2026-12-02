@@ -101,7 +101,8 @@ export class CameraRig {
       // Zoom eases in log space, so a big pull-back reads as an even move rather than a lurch.
       this.camera.zoom = Math.exp(MathUtils.lerp(Math.log(f.from.zoom), Math.log(f.to.zoom), k));
       this.camera.near = MathUtils.lerp(f.from.near, f.to.near, k);
-      this.target.set(MathUtils.lerp(f.from.x, f.to.x, k), 0, MathUtils.lerp(f.from.z, f.to.z, k));
+      const kt = f.panLag ? Math.pow(k, f.panLag) : k; // >1: hold the pan back behind the zoom
+      this.target.set(MathUtils.lerp(f.from.x, f.to.x, kt), 0, MathUtils.lerp(f.from.z, f.to.z, kt));
       this.camera.updateProjectionMatrix();
       if (f.t >= 1) this.flight = null;
     } else if (this.mode === 'behind' && subject) {
@@ -132,10 +133,10 @@ export class CameraRig {
     };
   }
 
-  /** Ease to a new view. Missing fields keep their current value. */
-  flyTo(to, dur = CAMERA.FLY_SECONDS) {
+  /** Ease to a new view. Missing fields keep their current value. `panLag` > 1 pans later than it zooms. */
+  flyTo(to, dur = CAMERA.FLY_SECONDS, { panLag = 0 } = {}) {
     const from = this.#snapshot();
-    this.flight = { from, to: { ...from, ...to }, t: 0, dur: Math.max(dur, 0.001) };
+    this.flight = { from, to: { ...from, ...to }, t: 0, dur: Math.max(dur, 0.001), panLag };
   }
 
   /** Jump straight to a view (no easing). Missing fields keep their current value. */
