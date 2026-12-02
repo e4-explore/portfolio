@@ -140,6 +140,7 @@ export class CameraRig {
   /** Orbit (yaw) and tilt (pitch) around the target. Radians. */
   rotateBy(dYaw, dPitch = 0) {
     if (this.flight) return;
+    dYaw *= CAMERA.ORBIT_SIGN;
     if (this.mode === 'behind') this.behindYaw = wrap(this.behindYaw + dYaw);
     this.yaw = wrap(this.yaw + dYaw);
     this.pitch = MathUtils.clamp(this.pitch + dPitch, CAMERA.PITCH_MIN_DEG * D2R, CAMERA.PITCH_MAX_DEG * D2R);
@@ -150,6 +151,7 @@ export class CameraRig {
   /** Quarter-turn style step (buttons, Q/E taps on touch): eased. */
   rotateStep(sign) {
     if (this.flight) return;
+    sign *= CAMERA.ORBIT_SIGN;
     if (this.mode === 'behind') this.behindYaw = wrap(this.behindYaw + sign * CAMERA.ROTATE_STEP_DEG * D2R);
     this.flyTo({ yaw: this.yaw + sign * CAMERA.ROTATE_STEP_DEG * D2R }, 0.35);
   }

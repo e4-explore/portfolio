@@ -44,6 +44,7 @@ export const CAMERA = {
   TILT_KEY_DEG_PER_S: 45, // Z/X held
   KEY_NUDGE_DEG: 3, // a single tap of Q/E/Z/X
   ROTATE_STEP_DEG: 45, // ⟲ ⟳ buttons
+  ORBIT_SIGN: -1, // flips every orbit input (drag, Q/E, buttons, twist); −1 felt natural in play
   FLY_SECONDS: 1.1, // eased camera moves
   FLY_OUT_SECONDS: 2.2, // behind the character → overhead
   // Behind the character: low, close, following. BEHIND_CLIP world units in front of the
