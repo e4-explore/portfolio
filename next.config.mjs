@@ -56,6 +56,11 @@ const nextConfig = {
 
     return config
   },
+  // The house game is a static Vite build in public/play/house (scripts/build-game.sh).
+  // Next serves public/ files as-is but not a folder's index.html, so point the folder at it.
+  async rewrites() {
+    return [{ source: "/play/house", destination: "/play/house/index.html" }]
+  },
   typescript: {
     ignoreBuildErrors: true,
   },

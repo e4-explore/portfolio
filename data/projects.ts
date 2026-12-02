@@ -886,6 +886,44 @@ export const projects: ProjectDetails[] = [
     sections: [],
   },
   {
+    slug: "house-in-3d",
+    projectType: "vibe",
+    title: "house in 3D",
+    subtitle: "A walkable model of a real ranch house",
+    description:
+      "An isometric Three.js game built around a real house: click to walk room to room, orbit the camera, swap render styles.",
+    tags: ["AI Experiment", "Claude Code", "Three.js"],
+    thumbnail: "/projects/house-in-3d/thumbnail.jpg",
+    heroImage: "/projects/house-in-3d/thumbnail.jpg",
+    company: "Personal project",
+    role: "Designer / builder",
+    tools: ["Three.js", "Vite", "Claude Code"],
+    timeline: "Ongoing",
+    inProgress: true,
+    externalUrl: "/play/house/",
+    challenge:
+      "Turn an assessor sketch and a handful of listing photos into a house you can walk around in, without a 3D modeling tool.",
+    overview:
+      "A browser game with an isometric camera, built with Claude Code. The shell comes from the county assessor's sketch; the rooms, doors, windows and finishes came from photos and a lot of \"no, the stairs go the other way\" corrections.\n\nClick to walk, right-drag or Q/E to orbit, C to drop in behind the character, 1–5 to switch render styles.",
+    sections: [
+      {
+        title: "What it is",
+        content:
+          "A to-scale model of a 1970s brick ranch: three bedrooms, two baths, an open living/dining/kitchen, an office and a screened porch. Walls cut away Sims-style as you walk in.",
+      },
+      {
+        title: "What I focused on",
+        content:
+          "Getting the real layout right first, then making it feel good to move through.",
+        bullets: [
+          "A floor plan worked out room by room from photos before any 3D",
+          "Five stylized render looks: Toon, Spider-Verse, Arcane, Hades, Flat",
+          "A free-orbit camera with a behind-the-character view",
+        ],
+      },
+    ],
+  },
+  {
     slug: "mystack",
     projectType: "vibe",
     title: "mystack",
