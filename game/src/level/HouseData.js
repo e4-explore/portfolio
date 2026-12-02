@@ -232,3 +232,12 @@ export const INSIDE = [
   [37, 58, 30, 52],
   [42, 58, -28, 0], // office + screened porch
 ];
+
+/** Height of the floor surface at a plan point (ft above grade): the highest floor there, else the lawn (0). */
+export function floorTopFt(x, z) {
+  let top = 0;
+  for (const [x0, x1, z0, z1, , t] of FLOORS) {
+    if (x >= x0 && x <= x1 && z >= z0 && z <= z1 && t > top) top = t;
+  }
+  return top;
+}

@@ -1,0 +1,34 @@
+{
+  "mode": "merge",
+  "title": "Merge: feet-on-floor",
+  "date": "2026-12-02",
+  "generated": "2026-12-02T17:53:46",
+  "since": "2026-12-02T22:37:13.345746+00:00",
+  "until": "2026-12-02T22:53:40.578587+00:00",
+  "merge": {
+    "commit": "e99afc4458141f7c476132020c5ab0de44c26474",
+    "subject": "Merge feet-on-floor: stand the character on the floor [skip post]",
+    "branch": "feet-on-floor",
+    "second_parent": "4a8dc174e93ce923e93a2310db0c569fd12dfb75",
+    "parent": "e36a833d1ab4a734cc78a52ae6e55eee751d30cf"
+  },
+  "commits": [
+    {
+      "hash": "4a8dc17",
+      "subject": "Stand the character on the floor, not in it [skip post]"
+    }
+  ],
+  "chats": [],
+  "linked": [
+    {
+      "session": "48ff3d11-41d9-45ce-a927-cd0fdc53c9f3",
+      "title": "3D model house edits",
+      "folder": "2026-12-01-3d-model-house-edits"
+    },
+    {
+      "session": "6f960bd0-6fa8-4dbd-a174-b04fc63f0e61",
+      "title": "Character sheet to rigged 3D model",
+      "folder": "2026-11-30-character-sheet-to-rigged-3d-model"
+    }
+  ]
+}

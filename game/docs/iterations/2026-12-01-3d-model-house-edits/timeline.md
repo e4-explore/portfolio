@@ -1254,14 +1254,15 @@ Everything was pushed with `[skip post]`, so nothing went to X.
 
 > Make the default outfit the comfy outfit
 
-<details><summary>Working notes (1)</summary>
+<details><summary>Working notes (2)</summary>
 
 - I'll find where the default outfit is set. The other session is still editing the character files, so I'll be careful to touch only that setting.
+- The game now starts in the casual outfit. Committing just that line, rebuilding the live game and pushing.
 
 </details>
 
 **Claude's reply**
 
-The game now starts in the casual outfit. Committing just that line, rebuilding the live game and pushing.
+The change is pushed. I'm waiting for the live site to pick up the new build and will confirm when it does.
 
 ---

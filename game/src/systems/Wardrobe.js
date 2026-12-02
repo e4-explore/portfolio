@@ -95,7 +95,7 @@ export class Wardrobe {
     const yaw = this.rig.yaw; // keep the game's viewing direction so the move reads as a lift + zoom
     const pitch = WARDROBE.PITCH_DEG * (Math.PI / 180);
     const h = WARDROBE.CHAR_HEIGHT;
-    const look = _v.set(p.x, h * 0.52, p.z);
+    const look = _v.set(p.x, p.y + h * 0.52, p.z);
     const dir = new Vector3(Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch), Math.cos(pitch) * Math.cos(yaw));
     this.to.pos.copy(look).addScaledVector(dir, 30);
     const tmp = new OrthographicCamera();
@@ -134,7 +134,7 @@ export class Wardrobe {
     this.prompt.hidden = !near;
     if (near) {
       const p = this.player.position;
-      _v.set(p.x, WARDROBE.CHAR_HEIGHT * 1.12, p.z).project(this.rig.camera);
+      _v.set(p.x, p.y + WARDROBE.CHAR_HEIGHT * 1.12, p.z).project(this.rig.camera);
       const el = this.renderer.domElement;
       this.prompt.style.left = `${(_v.x * 0.5 + 0.5) * el.clientWidth}px`;
       this.prompt.style.top = `${(-_v.y * 0.5 + 0.5) * el.clientHeight}px`;
