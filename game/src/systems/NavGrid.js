@@ -62,6 +62,14 @@ export class NavGrid {
     else this.#forCellsIn(at - r, at + r, lo, hi, stamp);
   }
 
+  /** Axis-aligned rectangle (built-ins, the stairwell), inflated by the agent radius. */
+  blockRect(x0, x1, z0, z1) {
+    const r = NAV.AGENT_RADIUS_FT;
+    this.#forCellsIn(x0 - r, x1 + r, z0 - r, z1 + r, (cx, cz, x, z) => {
+      if (x >= x0 - r && x <= x1 + r && z >= z0 - r && z <= z1 + r) this.blocked[cz * this.w + cx] = 1;
+    });
+  }
+
   blockCircle(x, z, radius) {
     const r = radius + NAV.AGENT_RADIUS_FT;
     this.#forCellsIn(x - r, x + r, z - r, z + r, (cx, cz, px, pz) => {

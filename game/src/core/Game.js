@@ -1,6 +1,6 @@
 import { NoToneMapping, Scene, SRGBColorSpace, Timer, WebGLRenderer } from 'three';
 import { EventBus, Events } from './EventBus.js';
-import { HOUSE, IS_TOUCH, WORLD } from './Constants.js';
+import { CAMERA, HOUSE, IS_TOUCH, WORLD } from './Constants.js';
 import { GameState } from './GameState.js';
 import { CameraRig } from '../systems/CameraRig.js';
 import { InputSystem } from '../systems/InputSystem.js';
@@ -31,6 +31,7 @@ export class Game {
 
     this.scene = new Scene();
     this.rig = new CameraRig();
+    this.intro = { pending: false, ready: false, t: 0 };
     this.post = new PostPipeline(this.renderer);
     this.styles = new StyleManager({ scene: this.scene, renderer: this.renderer, camera: this.rig.camera, post: this.post });
 
@@ -52,7 +53,10 @@ export class Game {
       loadAssets: () => this.getAssets(),
       // The character brings new shader variants (skinned + textured): compile them all
       // now rather than stalling on the first switch to each style.
-      onModelReady: () => this.styles.precompileAll(),
+      onModelReady: () => {
+        this.styles.precompileAll();
+        this.intro.ready = true;
+      },
     });
 
     this.input = new InputSystem({
@@ -75,7 +79,17 @@ export class Game {
     EventBus.on(Events.STYLE_CHANGED, () => this.adaptive.reset());
 
     EventBus.on(Events.CAMERA_RECENTER, () => this.rig.centerOn(this.player.position));
+    EventBus.on(Events.CAMERA_BEHIND_TOGGLE, () => this.rig.toggleBehind(this.player));
+    EventBus.on(Events.CAMERA_RESET_VIEW, () => this.rig.resetView());
+    EventBus.on(Events.CAMERA_ROTATE_STEP, ({ sign }) => this.rig.rotateStep(sign));
     this.rig.centerOn(this.player.position);
+    // Opening shot: start low behind the character, then pull out to the overhead view once
+    // the model is in. Skipped for reduced motion.
+    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (CAMERA.INTRO_FLYOUT && !calm) {
+      this.rig.enterBehind(this.player, { instant: true });
+      this.intro.pending = true;
+    }
 
     this.#resize();
     window.addEventListener('resize', () => this.#resize());
@@ -108,7 +122,12 @@ export class Game {
 
     this.input.update(dt);
     this.player.update(dt, t, this.styles.current.animateOnTwos);
-    this.house.update(dt, this.player.position);
+    if (this.intro.pending && this.intro.ready && (this.intro.t += dt) > CAMERA.INTRO_HOLD_SECONDS) {
+      this.intro.pending = false;
+      this.rig.exitBehind();
+    }
+    this.rig.tick(dt, this.player);
+    this.house.update(dt, this.player.position, this.rig.view);
 
     this.renderer.info.reset();
     this.post.render(this.scene, this.rig.camera);
@@ -127,7 +146,8 @@ export class Game {
     const el = document.createElement('div');
     el.className = 'panel help';
     el.innerHTML =
-      '<b>Click</b> move · <b>Drag</b>/<b>WASD</b> pan · <b>Wheel</b>/<b>pinch</b> zoom · ' +
+      '<b>Click</b> move · <b>Drag</b>/<b>WASD</b> pan · <b>Right-drag</b>/<b>Q E</b>/<b>twist</b> orbit · <b>Z X</b> tilt · ' +
+      '<b>C</b> behind · <b>R</b> reset angle · <b>Wheel</b>/<b>pinch</b> zoom · ' +
       '<b>F</b> recenter · <b>1-5</b> style · <b>H</b>/<b>B</b> hair/beard · <b>O</b> outfit · <b>N</b> animation · <b>`</b> stats';
     document.body.appendChild(el);
   }
@@ -137,6 +157,9 @@ export class Game {
     const bar = document.createElement('div');
     bar.className = 'panel actions';
     const actions = [
+      ['⟲', 'Orbit left (Q)', () => EventBus.emit(Events.CAMERA_ROTATE_STEP, { sign: -1 })],
+      ['⟳', 'Orbit right (E)', () => EventBus.emit(Events.CAMERA_ROTATE_STEP, { sign: 1 })],
+      ['Behind', 'Behind the character / back out (C)', () => EventBus.emit(Events.CAMERA_BEHIND_TOGGLE)],
       ['Center', 'Recenter on character (F)', () => EventBus.emit(Events.CAMERA_RECENTER)],
       ['Stats', 'Toggle stats (`)', () => this.debug.toggle()],
       ['Tweak', 'Show style controls', () => (this.animPanel.close(), this.stylePanel.toggleControls())],

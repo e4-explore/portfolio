@@ -2,7 +2,7 @@
   "mode": "chat",
   "title": "Character sheet to rigged 3D model",
   "date": "2026-11-30",
-  "generated": "2026-12-01T18:51:12",
+  "generated": "2026-12-01T21:06:08",
   "chats": [
     {
       "session": "6f960bd0-6fa8-4dbd-a174-b04fc63f0e61",
@@ -11,6 +11,7 @@
         "casual-outfit",
         "character-model",
         "character-v2",
+        "house-interior-v1",
         "main"
       ],
       "turns": [
@@ -2747,6 +2748,194 @@
           "n": 53,
           "time": "2026-12-01T23:49:44.015Z",
           "prompt": "A lot better you can commit and merge",
+          "user_images": [],
+          "sent": [],
+          "previews": [],
+          "artifacts": [],
+          "notes": [
+            "One typo in the story I just pushed (\"Glossy\" should be \"glTF\"). Fixing it in a separate docs commit, also marked `[skip post]`:"
+          ],
+          "reply": "The outfit is committed, merged into `main` and pushed. All three commits have `[skip post]`, so nothing was posted to X:\n\n- `85ea596`: the outfit\n- `6a08fbd`: the merge, which also carries this round's iteration log\n- `e6d2071`: a one-word typo fix in that log, pushed on its own\n\n**What's on main now:**\n- **The outfit:** a white tee, dark sweatpants and socks, each a separate piece on the shared skeleton. The base body is unchanged; the parts it covers are hidden while the outfit is worn.\n- **Toggles:** **O** turns the outfit on and off in the game and the viewer, and **H** and **B** still toggle hair and beard.\n- **The final fit:**\n  - **Tee:** a couple of inches below the waistband, relaxed and hanging straight.\n  - **Sweatpants:** a straight leg from the seat to the ankle with a slight taper, filled out over the seat.\n\nThe iteration log, [game/docs/iterations/2026-12-01-merge-casual-outfit/README.md](game/docs/iterations/2026-12-01-merge-casual-outfit/README.md), records each round of your feedback, what caused each problem and how it was fixed.\n\nNothing new had landed on GitHub in the meantime, so the push was clean. I also deleted the two local branches that are now merged (`casual-outfit`, `character-v2`).\n\nThe scripts that build the garments are still outside the repo, in my scratchpad folder, so they aren't saved anywhere permanent."
+        },
+        {
+          "n": 54,
+          "time": "2026-12-02T01:17:03.774Z",
+          "prompt": "Okay, let's go on to make another outfit. I want to make that suit. Take everything you learned from this session and let's have that apply to us making the suit and making it fit and be good.",
+          "user_images": [],
+          "sent": [
+            {
+              "file": "/private/tmp/claude-501/-Users-ethangrove-portfolio/6f960bd0-6fa8-4dbd-a174-b04fc63f0e61/scratchpad/suit_v1.png",
+              "image": "images/315-t54-sent-suit-v1.png",
+              "caption": "The suit, mid-walk in the viewer: front, three-quarter, side, back, upper body, shoes"
+            }
+          ],
+          "previews": [
+            {
+              "image": "images/290-t54-read.jpg",
+              "tool": "Read",
+              "call": "Read file_path=\"/private/tmp/claude-501/-Users-ethangrove-portfolio/6f960bd0-6fa8-4dbd-a174-b04fc63f0e61/scratchpad/diag/suit_sheet.png",
+              "note": ""
+            },
+            {
+              "image": "images/291-t54-read.jpg",
+              "tool": "Read",
+              "call": "Read file_path=\"/private/tmp/claude-501/-Users-ethangrove-portfolio/6f960bd0-6fa8-4dbd-a174-b04fc63f0e61/scratchpad/diag/suit_legs.png\"",
+              "note": ""
+            },
+            {
+              "image": "images/292-t54-read.png",
+              "tool": "Read",
+              "call": "Read file_path=\"/private/tmp/claude-501/-Users-ethangrove-portfolio/6f960bd0-6fa8-4dbd-a174-b04fc63f0e61/scratchpad/diag/shoes.png\"",
+              "note": ""
+            },
+            {
+              "image": "images/293-t54-read.png",
+              "tool": "Read",
+              "call": "Read file_path=\"/private/tmp/claude-501/-Users-ethangrove-portfolio/6f960bd0-6fa8-4dbd-a174-b04fc63f0e61/scratchpad/diag/shoes.png\"",
+              "note": ""
+            },
+            {
+              "image": "images/294-t54-read.png",
+              "tool": "Read",
+              "call": "Read file_path=\"/private/tmp/claude-501/-Users-ethangrove-portfolio/6f960bd0-6fa8-4dbd-a174-b04fc63f0e61/scratchpad/diag/suit1.png\"",
+              "note": ""
+            },
+            {
+              "image": "images/295-t54-read.jpg",
+              "tool": "Read",
+              "call": "Read file_path=\"/private/tmp/claude-501/-Users-ethangrove-portfolio/6f960bd0-6fa8-4dbd-a174-b04fc63f0e61/scratchpad/diag/suit2.png\"",
+              "note": ""
+            },
+            {
+              "image": "images/296-t54-read.png",
+              "tool": "Read",
+              "call": "Read file_path=\"/private/tmp/claude-501/-Users-ethangrove-portfolio/6f960bd0-6fa8-4dbd-a174-b04fc63f0e61/scratchpad/diag/jk.png\"",
+              "note": ""
+            },
+            {
+              "image": "images/297-t54-read.png",
+              "tool": "Read",
+              "call": "Read file_path=\"/private/tmp/claude-501/-Users-ethangrove-portfolio/6f960bd0-6fa8-4dbd-a174-b04fc63f0e61/scratchpad/diag/suit3.png\"",
+              "note": ""
+            },
+            {
+              "image": "images/298-t54-read.jpg",
+              "tool": "Read",
+              "call": "Read file_path=\"/private/tmp/claude-501/-Users-ethangrove-portfolio/6f960bd0-6fa8-4dbd-a174-b04fc63f0e61/scratchpad/diag/suit4.png\"",
+              "note": ""
+            },
+            {
+              "image": "images/299-t54-read.jpg",
+              "tool": "Read",
+              "call": "Read file_path=\"/private/tmp/claude-501/-Users-ethangrove-portfolio/6f960bd0-6fa8-4dbd-a174-b04fc63f0e61/scratchpad/diag/suit4.png\"",
+              "note": ""
+            },
+            {
+              "image": "images/300-t54-read.png",
+              "tool": "Read",
+              "call": "Read file_path=\"/private/tmp/claude-501/-Users-ethangrove-portfolio/6f960bd0-6fa8-4dbd-a174-b04fc63f0e61/scratchpad/diag/suit5.png\"",
+              "note": ""
+            },
+            {
+              "image": "images/301-t54-browser-browser-batch.png",
+              "tool": "browser.browser_batch",
+              "call": "browser.browser_batch [resize_window:, javascript_tool:javascript_exec, computer:wait, javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, computer:key, compu]",
+              "note": "[resize_window] Viewport set to 1400x860 on this tab (scaled down to fit if larger than the pane). Reset it with preset \"desktop\" as soon as you finish testing; the desktop app also clears a size you "
+            },
+            {
+              "image": "images/302-t54-browser-browser-batch.png",
+              "tool": "browser.browser_batch",
+              "call": "browser.browser_batch [resize_window:, javascript_tool:javascript_exec, computer:wait, javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, computer:key, compu]",
+              "note": "[resize_window] Viewport set to 1400x860 on this tab (scaled down to fit if larger than the pane). Reset it with preset \"desktop\" as soon as you finish testing; the desktop app also clears a size you "
+            },
+            {
+              "image": "images/303-t54-browser-browser-batch.png",
+              "tool": "browser.browser_batch",
+              "call": "browser.browser_batch [resize_window:, javascript_tool:javascript_exec, computer:wait, javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, computer:key, compu]",
+              "note": "[resize_window] Viewport set to 1400x860 on this tab (scaled down to fit if larger than the pane). Reset it with preset \"desktop\" as soon as you finish testing; the desktop app also clears a size you "
+            },
+            {
+              "image": "images/304-t54-browser-browser-batch.png",
+              "tool": "browser.browser_batch",
+              "call": "browser.browser_batch [resize_window:, javascript_tool:javascript_exec, computer:wait, javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, computer:key, compu]",
+              "note": "[resize_window] Viewport set to 1400x860 on this tab (scaled down to fit if larger than the pane). Reset it with preset \"desktop\" as soon as you finish testing; the desktop app also clears a size you "
+            },
+            {
+              "image": "images/305-t54-browser-browser-batch.png",
+              "tool": "browser.browser_batch",
+              "call": "browser.browser_batch [resize_window:, javascript_tool:javascript_exec, computer:wait, javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, computer:key, compu]",
+              "note": "[resize_window] Viewport set to 1400x860 on this tab (scaled down to fit if larger than the pane). Reset it with preset \"desktop\" as soon as you finish testing; the desktop app also clears a size you "
+            },
+            {
+              "image": "images/306-t54-browser-browser-batch.png",
+              "tool": "browser.browser_batch",
+              "call": "browser.browser_batch [resize_window:, javascript_tool:javascript_exec, computer:wait, javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, computer:key, compu]",
+              "note": "[resize_window] Viewport set to 1400x860 on this tab (scaled down to fit if larger than the pane). Reset it with preset \"desktop\" as soon as you finish testing; the desktop app also clears a size you "
+            },
+            {
+              "image": "images/307-t54-browser-browser-batch.jpg",
+              "tool": "browser.browser_batch",
+              "call": "browser.browser_batch [resize_window:, javascript_tool:javascript_exec, computer:wait, javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, computer:key, compu]",
+              "note": "[resize_window] Viewport set to 1400x860 on this tab (scaled down to fit if larger than the pane). Reset it with preset \"desktop\" as soon as you finish testing; the desktop app also clears a size you "
+            },
+            {
+              "image": "images/308-t54-browser-browser-batch.png",
+              "tool": "browser.browser_batch",
+              "call": "browser.browser_batch [resize_window:, javascript_tool:javascript_exec, computer:wait, javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, computer:key, compu]",
+              "note": "[resize_window] Viewport set to 1400x860 on this tab (scaled down to fit if larger than the pane). Reset it with preset \"desktop\" as soon as you finish testing; the desktop app also clears a size you "
+            },
+            {
+              "image": "images/309-t54-browser-browser-batch.png",
+              "tool": "browser.browser_batch",
+              "call": "browser.browser_batch [resize_window:, javascript_tool:javascript_exec, computer:wait, javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, computer:key, compu]",
+              "note": "[resize_window] Viewport set to 1400x860 on this tab (scaled down to fit if larger than the pane). Reset it with preset \"desktop\" as soon as you finish testing; the desktop app also clears a size you "
+            },
+            {
+              "image": "images/310-t54-browser-browser-batch.png",
+              "tool": "browser.browser_batch",
+              "call": "browser.browser_batch [resize_window:, javascript_tool:javascript_exec, computer:wait, javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, computer:key, compu]",
+              "note": "[resize_window] Viewport set to 1400x860 on this tab (scaled down to fit if larger than the pane). Reset it with preset \"desktop\" as soon as you finish testing; the desktop app also clears a size you "
+            },
+            {
+              "image": "images/311-t54-browser-browser-batch.png",
+              "tool": "browser.browser_batch",
+              "call": "browser.browser_batch [resize_window:, javascript_tool:javascript_exec, computer:wait, javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, computer:key, compu]",
+              "note": "[resize_window] Viewport set to 1400x860 on this tab (scaled down to fit if larger than the pane). Reset it with preset \"desktop\" as soon as you finish testing; the desktop app also clears a size you "
+            },
+            {
+              "image": "images/312-t54-browser-browser-batch.png",
+              "tool": "browser.browser_batch",
+              "call": "browser.browser_batch [resize_window:, javascript_tool:javascript_exec, computer:wait, javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, computer:key, compu]",
+              "note": "[resize_window] Viewport set to 1400x860 on this tab (scaled down to fit if larger than the pane). Reset it with preset \"desktop\" as soon as you finish testing; the desktop app also clears a size you "
+            },
+            {
+              "image": "images/313-t54-browser-browser-batch.png",
+              "tool": "browser.browser_batch",
+              "call": "browser.browser_batch [javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, javascript_tool:javascript_exec, navigate:, computer:wait, javascript_tool:javascri]",
+              "note": "[javascript_tool:javascript_exec] \"ok\""
+            },
+            {
+              "image": "images/314-t54-browser-browser-batch.png",
+              "tool": "browser.browser_batch",
+              "call": "browser.browser_batch [javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, javascript_tool:javascript_exec, navigate:, computer:wait, javascript_tool:javascri]",
+              "note": "[javascript_tool:javascript_exec] \"ok\""
+            }
+          ],
+          "artifacts": [],
+          "notes": [
+            "I'll start from the suit sheet you sent earlier, to pin down exactly what we're building.",
+            "Both built. Before rendering, one fix to my preview script: it hides the body under every outfit in the file, not just the ones on show, and now there are two outfits. Then the trousers and shoes:",
+            "All five garments built. A look from every side:",
+            "The game and viewer code build. Now exporting the model with both outfits and checking it in the browser:",
+            "The back view renders fine now, so the empty one was a glitch in that capture. The tie is still not showing in the V, though. Checking the tie in the running page:",
+            "All three outfit states work: suit, casual, and none. The style says \"flat\" only because your browser remembered it from earlier testing. Writing the build commands down and updating the README:"
+          ],
+          "reply": "The suit is built and wearable. **O** now cycles suit \u2192 casual \u2192 none, in both the game and the viewer, and the game starts in the suit. I sent the suit mid-walk from the front, three-quarter, side and back, plus the upper body and the shoes.\n\n**What carried over from the casual outfit:**\n- **Trousers:** the sweatpants build in a \"dress\" mode. Same straight drape from the seat and the same centre seam, but slimmer, no elastic cuff, and a hem that runs down onto the shoe. Olive tweed fleck and a faint crease.\n- **Shirt and jacket:** the tee build with new settings. The shirt has long sleeves, a closer fit and a standing collar. The jacket has shoulder padding, more room, a V opening, a cutaway below the button, lapels, a collar at the back of the neck, and a hem at hip level.\n- **Layering:** the rule that kept the tee clear of the sweatpants now keeps the jacket 8 mm clear of the shirt and tie everywhere.\n- **New pieces:**\n  - **Tie:** laid on the shirt front.\n  - **Shoes:** a tan dress shoe shaped from his foot's length and width.\n  - **Painted details:** pocket flaps, a pocket square and buttons.\n- **Scripts:** the outfit build scripts now live in the repo at `game/tools/outfits/`, so they're no longer only in my temp folder. `build_all.sh` rebuilds both outfits in order.\n\n**Problems fixed along the way:**\n- **Shoes:** my first two attempts came out shredded, then lumpy. They're now built on a simple shoe shape instead of from the scan's toes.\n- **Tie:** it was invisible because the game draws only one side of each surface, so the tie and lapels now face forward. It also wasn't switching with the outfit.\n- **Lapel tops:** dark flaps at the top of the lapels.\n\n**Not finished:** the lapels read only faintly at a distance; there's no texture or folds; the jacket has no buttonholes or real pockets. Everything is in plain colours.\n\nThe file is 1.41 MB with both outfits, and there are no console errors. Nothing is committed yet.\n\n**Heads up:** git shows staged changes I didn't make, in the house and camera files (`House.js`, `CameraRig.js`, parts of `Constants.js` and `Game.js`). Another session seems to be working in this checkout. I haven't touched those changes, and when we commit I'll leave out anything that isn't mine.\n\nHow does the suit look: good, or does it need tweaks?"
+        },
+        {
+          "n": 55,
+          "time": "2026-12-02T02:05:44.682Z",
+          "prompt": "The collar looks weird. It should have the points on either side of the tie and the back collar should be white as well. And then it's missing some details like the lapel overlay. That doesn't stick up higher than the collar, but it's higher than the shoulders and lower than the collar.",
           "user_images": [],
           "sent": [],
           "previews": [],
@@ -5495,6 +5684,194 @@
       "sent": [],
       "previews": [],
       "artifacts": [],
+      "notes": [
+        "One typo in the story I just pushed (\"Glossy\" should be \"glTF\"). Fixing it in a separate docs commit, also marked `[skip post]`:"
+      ],
+      "reply": "The outfit is committed, merged into `main` and pushed. All three commits have `[skip post]`, so nothing was posted to X:\n\n- `85ea596`: the outfit\n- `6a08fbd`: the merge, which also carries this round's iteration log\n- `e6d2071`: a one-word typo fix in that log, pushed on its own\n\n**What's on main now:**\n- **The outfit:** a white tee, dark sweatpants and socks, each a separate piece on the shared skeleton. The base body is unchanged; the parts it covers are hidden while the outfit is worn.\n- **Toggles:** **O** turns the outfit on and off in the game and the viewer, and **H** and **B** still toggle hair and beard.\n- **The final fit:**\n  - **Tee:** a couple of inches below the waistband, relaxed and hanging straight.\n  - **Sweatpants:** a straight leg from the seat to the ankle with a slight taper, filled out over the seat.\n\nThe iteration log, [game/docs/iterations/2026-12-01-merge-casual-outfit/README.md](game/docs/iterations/2026-12-01-merge-casual-outfit/README.md), records each round of your feedback, what caused each problem and how it was fixed.\n\nNothing new had landed on GitHub in the meantime, so the push was clean. I also deleted the two local branches that are now merged (`casual-outfit`, `character-v2`).\n\nThe scripts that build the garments are still outside the repo, in my scratchpad folder, so they aren't saved anywhere permanent."
+    },
+    {
+      "n": 54,
+      "time": "2026-12-02T01:17:03.774Z",
+      "prompt": "Okay, let's go on to make another outfit. I want to make that suit. Take everything you learned from this session and let's have that apply to us making the suit and making it fit and be good.",
+      "user_images": [],
+      "sent": [
+        {
+          "file": "/private/tmp/claude-501/-Users-ethangrove-portfolio/6f960bd0-6fa8-4dbd-a174-b04fc63f0e61/scratchpad/suit_v1.png",
+          "image": "images/315-t54-sent-suit-v1.png",
+          "caption": "The suit, mid-walk in the viewer: front, three-quarter, side, back, upper body, shoes"
+        }
+      ],
+      "previews": [
+        {
+          "image": "images/290-t54-read.jpg",
+          "tool": "Read",
+          "call": "Read file_path=\"/private/tmp/claude-501/-Users-ethangrove-portfolio/6f960bd0-6fa8-4dbd-a174-b04fc63f0e61/scratchpad/diag/suit_sheet.png",
+          "note": ""
+        },
+        {
+          "image": "images/291-t54-read.jpg",
+          "tool": "Read",
+          "call": "Read file_path=\"/private/tmp/claude-501/-Users-ethangrove-portfolio/6f960bd0-6fa8-4dbd-a174-b04fc63f0e61/scratchpad/diag/suit_legs.png\"",
+          "note": ""
+        },
+        {
+          "image": "images/292-t54-read.png",
+          "tool": "Read",
+          "call": "Read file_path=\"/private/tmp/claude-501/-Users-ethangrove-portfolio/6f960bd0-6fa8-4dbd-a174-b04fc63f0e61/scratchpad/diag/shoes.png\"",
+          "note": ""
+        },
+        {
+          "image": "images/293-t54-read.png",
+          "tool": "Read",
+          "call": "Read file_path=\"/private/tmp/claude-501/-Users-ethangrove-portfolio/6f960bd0-6fa8-4dbd-a174-b04fc63f0e61/scratchpad/diag/shoes.png\"",
+          "note": ""
+        },
+        {
+          "image": "images/294-t54-read.png",
+          "tool": "Read",
+          "call": "Read file_path=\"/private/tmp/claude-501/-Users-ethangrove-portfolio/6f960bd0-6fa8-4dbd-a174-b04fc63f0e61/scratchpad/diag/suit1.png\"",
+          "note": ""
+        },
+        {
+          "image": "images/295-t54-read.jpg",
+          "tool": "Read",
+          "call": "Read file_path=\"/private/tmp/claude-501/-Users-ethangrove-portfolio/6f960bd0-6fa8-4dbd-a174-b04fc63f0e61/scratchpad/diag/suit2.png\"",
+          "note": ""
+        },
+        {
+          "image": "images/296-t54-read.png",
+          "tool": "Read",
+          "call": "Read file_path=\"/private/tmp/claude-501/-Users-ethangrove-portfolio/6f960bd0-6fa8-4dbd-a174-b04fc63f0e61/scratchpad/diag/jk.png\"",
+          "note": ""
+        },
+        {
+          "image": "images/297-t54-read.png",
+          "tool": "Read",
+          "call": "Read file_path=\"/private/tmp/claude-501/-Users-ethangrove-portfolio/6f960bd0-6fa8-4dbd-a174-b04fc63f0e61/scratchpad/diag/suit3.png\"",
+          "note": ""
+        },
+        {
+          "image": "images/298-t54-read.jpg",
+          "tool": "Read",
+          "call": "Read file_path=\"/private/tmp/claude-501/-Users-ethangrove-portfolio/6f960bd0-6fa8-4dbd-a174-b04fc63f0e61/scratchpad/diag/suit4.png\"",
+          "note": ""
+        },
+        {
+          "image": "images/299-t54-read.jpg",
+          "tool": "Read",
+          "call": "Read file_path=\"/private/tmp/claude-501/-Users-ethangrove-portfolio/6f960bd0-6fa8-4dbd-a174-b04fc63f0e61/scratchpad/diag/suit4.png\"",
+          "note": ""
+        },
+        {
+          "image": "images/300-t54-read.png",
+          "tool": "Read",
+          "call": "Read file_path=\"/private/tmp/claude-501/-Users-ethangrove-portfolio/6f960bd0-6fa8-4dbd-a174-b04fc63f0e61/scratchpad/diag/suit5.png\"",
+          "note": ""
+        },
+        {
+          "image": "images/301-t54-browser-browser-batch.png",
+          "tool": "browser.browser_batch",
+          "call": "browser.browser_batch [resize_window:, javascript_tool:javascript_exec, computer:wait, javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, computer:key, compu]",
+          "note": "[resize_window] Viewport set to 1400x860 on this tab (scaled down to fit if larger than the pane). Reset it with preset \"desktop\" as soon as you finish testing; the desktop app also clears a size you "
+        },
+        {
+          "image": "images/302-t54-browser-browser-batch.png",
+          "tool": "browser.browser_batch",
+          "call": "browser.browser_batch [resize_window:, javascript_tool:javascript_exec, computer:wait, javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, computer:key, compu]",
+          "note": "[resize_window] Viewport set to 1400x860 on this tab (scaled down to fit if larger than the pane). Reset it with preset \"desktop\" as soon as you finish testing; the desktop app also clears a size you "
+        },
+        {
+          "image": "images/303-t54-browser-browser-batch.png",
+          "tool": "browser.browser_batch",
+          "call": "browser.browser_batch [resize_window:, javascript_tool:javascript_exec, computer:wait, javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, computer:key, compu]",
+          "note": "[resize_window] Viewport set to 1400x860 on this tab (scaled down to fit if larger than the pane). Reset it with preset \"desktop\" as soon as you finish testing; the desktop app also clears a size you "
+        },
+        {
+          "image": "images/304-t54-browser-browser-batch.png",
+          "tool": "browser.browser_batch",
+          "call": "browser.browser_batch [resize_window:, javascript_tool:javascript_exec, computer:wait, javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, computer:key, compu]",
+          "note": "[resize_window] Viewport set to 1400x860 on this tab (scaled down to fit if larger than the pane). Reset it with preset \"desktop\" as soon as you finish testing; the desktop app also clears a size you "
+        },
+        {
+          "image": "images/305-t54-browser-browser-batch.png",
+          "tool": "browser.browser_batch",
+          "call": "browser.browser_batch [resize_window:, javascript_tool:javascript_exec, computer:wait, javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, computer:key, compu]",
+          "note": "[resize_window] Viewport set to 1400x860 on this tab (scaled down to fit if larger than the pane). Reset it with preset \"desktop\" as soon as you finish testing; the desktop app also clears a size you "
+        },
+        {
+          "image": "images/306-t54-browser-browser-batch.png",
+          "tool": "browser.browser_batch",
+          "call": "browser.browser_batch [resize_window:, javascript_tool:javascript_exec, computer:wait, javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, computer:key, compu]",
+          "note": "[resize_window] Viewport set to 1400x860 on this tab (scaled down to fit if larger than the pane). Reset it with preset \"desktop\" as soon as you finish testing; the desktop app also clears a size you "
+        },
+        {
+          "image": "images/307-t54-browser-browser-batch.jpg",
+          "tool": "browser.browser_batch",
+          "call": "browser.browser_batch [resize_window:, javascript_tool:javascript_exec, computer:wait, javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, computer:key, compu]",
+          "note": "[resize_window] Viewport set to 1400x860 on this tab (scaled down to fit if larger than the pane). Reset it with preset \"desktop\" as soon as you finish testing; the desktop app also clears a size you "
+        },
+        {
+          "image": "images/308-t54-browser-browser-batch.png",
+          "tool": "browser.browser_batch",
+          "call": "browser.browser_batch [resize_window:, javascript_tool:javascript_exec, computer:wait, javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, computer:key, compu]",
+          "note": "[resize_window] Viewport set to 1400x860 on this tab (scaled down to fit if larger than the pane). Reset it with preset \"desktop\" as soon as you finish testing; the desktop app also clears a size you "
+        },
+        {
+          "image": "images/309-t54-browser-browser-batch.png",
+          "tool": "browser.browser_batch",
+          "call": "browser.browser_batch [resize_window:, javascript_tool:javascript_exec, computer:wait, javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, computer:key, compu]",
+          "note": "[resize_window] Viewport set to 1400x860 on this tab (scaled down to fit if larger than the pane). Reset it with preset \"desktop\" as soon as you finish testing; the desktop app also clears a size you "
+        },
+        {
+          "image": "images/310-t54-browser-browser-batch.png",
+          "tool": "browser.browser_batch",
+          "call": "browser.browser_batch [resize_window:, javascript_tool:javascript_exec, computer:wait, javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, computer:key, compu]",
+          "note": "[resize_window] Viewport set to 1400x860 on this tab (scaled down to fit if larger than the pane). Reset it with preset \"desktop\" as soon as you finish testing; the desktop app also clears a size you "
+        },
+        {
+          "image": "images/311-t54-browser-browser-batch.png",
+          "tool": "browser.browser_batch",
+          "call": "browser.browser_batch [resize_window:, javascript_tool:javascript_exec, computer:wait, javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, computer:key, compu]",
+          "note": "[resize_window] Viewport set to 1400x860 on this tab (scaled down to fit if larger than the pane). Reset it with preset \"desktop\" as soon as you finish testing; the desktop app also clears a size you "
+        },
+        {
+          "image": "images/312-t54-browser-browser-batch.png",
+          "tool": "browser.browser_batch",
+          "call": "browser.browser_batch [resize_window:, javascript_tool:javascript_exec, computer:wait, javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, computer:key, compu]",
+          "note": "[resize_window] Viewport set to 1400x860 on this tab (scaled down to fit if larger than the pane). Reset it with preset \"desktop\" as soon as you finish testing; the desktop app also clears a size you "
+        },
+        {
+          "image": "images/313-t54-browser-browser-batch.png",
+          "tool": "browser.browser_batch",
+          "call": "browser.browser_batch [javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, javascript_tool:javascript_exec, navigate:, computer:wait, javascript_tool:javascri]",
+          "note": "[javascript_tool:javascript_exec] \"ok\""
+        },
+        {
+          "image": "images/314-t54-browser-browser-batch.png",
+          "tool": "browser.browser_batch",
+          "call": "browser.browser_batch [javascript_tool:javascript_exec, computer:key, computer:wait, computer:zoom, javascript_tool:javascript_exec, navigate:, computer:wait, javascript_tool:javascri]",
+          "note": "[javascript_tool:javascript_exec] \"ok\""
+        }
+      ],
+      "artifacts": [],
+      "notes": [
+        "I'll start from the suit sheet you sent earlier, to pin down exactly what we're building.",
+        "Both built. Before rendering, one fix to my preview script: it hides the body under every outfit in the file, not just the ones on show, and now there are two outfits. Then the trousers and shoes:",
+        "All five garments built. A look from every side:",
+        "The game and viewer code build. Now exporting the model with both outfits and checking it in the browser:",
+        "The back view renders fine now, so the empty one was a glitch in that capture. The tie is still not showing in the V, though. Checking the tie in the running page:",
+        "All three outfit states work: suit, casual, and none. The style says \"flat\" only because your browser remembered it from earlier testing. Writing the build commands down and updating the README:"
+      ],
+      "reply": "The suit is built and wearable. **O** now cycles suit \u2192 casual \u2192 none, in both the game and the viewer, and the game starts in the suit. I sent the suit mid-walk from the front, three-quarter, side and back, plus the upper body and the shoes.\n\n**What carried over from the casual outfit:**\n- **Trousers:** the sweatpants build in a \"dress\" mode. Same straight drape from the seat and the same centre seam, but slimmer, no elastic cuff, and a hem that runs down onto the shoe. Olive tweed fleck and a faint crease.\n- **Shirt and jacket:** the tee build with new settings. The shirt has long sleeves, a closer fit and a standing collar. The jacket has shoulder padding, more room, a V opening, a cutaway below the button, lapels, a collar at the back of the neck, and a hem at hip level.\n- **Layering:** the rule that kept the tee clear of the sweatpants now keeps the jacket 8 mm clear of the shirt and tie everywhere.\n- **New pieces:**\n  - **Tie:** laid on the shirt front.\n  - **Shoes:** a tan dress shoe shaped from his foot's length and width.\n  - **Painted details:** pocket flaps, a pocket square and buttons.\n- **Scripts:** the outfit build scripts now live in the repo at `game/tools/outfits/`, so they're no longer only in my temp folder. `build_all.sh` rebuilds both outfits in order.\n\n**Problems fixed along the way:**\n- **Shoes:** my first two attempts came out shredded, then lumpy. They're now built on a simple shoe shape instead of from the scan's toes.\n- **Tie:** it was invisible because the game draws only one side of each surface, so the tie and lapels now face forward. It also wasn't switching with the outfit.\n- **Lapel tops:** dark flaps at the top of the lapels.\n\n**Not finished:** the lapels read only faintly at a distance; there's no texture or folds; the jacket has no buttonholes or real pockets. Everything is in plain colours.\n\nThe file is 1.41 MB with both outfits, and there are no console errors. Nothing is committed yet.\n\n**Heads up:** git shows staged changes I didn't make, in the house and camera files (`House.js`, `CameraRig.js`, parts of `Constants.js` and `Game.js`). Another session seems to be working in this checkout. I haven't touched those changes, and when we commit I'll leave out anything that isn't mine.\n\nHow does the suit look: good, or does it need tweaks?"
+    },
+    {
+      "n": 55,
+      "time": "2026-12-02T02:05:44.682Z",
+      "prompt": "The collar looks weird. It should have the points on either side of the tie and the back collar should be white as well. And then it's missing some details like the lapel overlay. That doesn't stick up higher than the collar, but it's higher than the shoulders and lower than the collar.",
+      "user_images": [],
+      "sent": [],
+      "previews": [],
+      "artifacts": [],
       "notes": [],
       "reply": ""
     }
@@ -5504,6 +5881,7 @@
     "casual-outfit",
     "character-model",
     "character-v2",
+    "house-interior-v1",
     "main"
   ]
 }

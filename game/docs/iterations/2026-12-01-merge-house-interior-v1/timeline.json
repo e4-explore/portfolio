@@ -1,0 +1,42 @@
+{
+  "mode": "merge",
+  "title": "Merge: house-interior-v1",
+  "date": "2026-12-01",
+  "generated": "2026-12-01T21:06:08",
+  "since": "2026-12-01T23:50:55.378490+00:00",
+  "until": "2026-12-02T02:05:46.627068+00:00",
+  "merge": {
+    "commit": "1a9695b84bfb72ef747e6ee6939b1d2ba9e499da",
+    "subject": "Merge house-interior-v1: house interior, floor/door polish, orbit camera [skip post]",
+    "branch": "house-interior-v1",
+    "second_parent": "c4e4c37953cd708cd5bbf58c49541f34dfe138fa",
+    "parent": "e6d2071e7647e90f42aa87a58337ae81e910bbd8"
+  },
+  "commits": [
+    {
+      "hash": "c4e4c37",
+      "subject": "Orbit, tilt and a behind-the-character camera with a fly-out intro [skip post]"
+    },
+    {
+      "hash": "1237c75",
+      "subject": "Polish the main floor: floor patterns, office skylights, door slabs [skip post]"
+    },
+    {
+      "hash": "15ec3c3",
+      "subject": "Build the house interior from the room plan [skip post]"
+    }
+  ],
+  "chats": [],
+  "linked": [
+    {
+      "session": "48ff3d11-41d9-45ce-a927-cd0fdc53c9f3",
+      "title": "3D model house edits",
+      "folder": "2026-12-01-3d-model-house-edits"
+    },
+    {
+      "session": "6f960bd0-6fa8-4dbd-a174-b04fc63f0e61",
+      "title": "Character sheet to rigged 3D model",
+      "folder": "2026-11-30-character-sheet-to-rigged-3d-model"
+    }
+  ]
+}
