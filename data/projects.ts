@@ -900,7 +900,9 @@ export const projects: ProjectDetails[] = [
     tools: ["Three.js", "Vite", "Claude Code"],
     timeline: "Ongoing",
     inProgress: true,
-    externalUrl: "/play/house/",
+    // The game opens on this page, zoomed out onto the desk monitor; clicking the monitor comes back here.
+    externalUrl: "/play/house/?from=/work/the-groves",
+    externalSameTab: true,
     challenge:
       "Turn an assessor sketch and a handful of listing photos into a house you can walk around in, without a 3D modeling tool.",
     overview:

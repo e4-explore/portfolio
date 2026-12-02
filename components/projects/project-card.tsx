@@ -14,6 +14,8 @@ export interface Project {
   thumbnail: string;
   color?: string;
   externalUrl?: string;
+  /** Open externalUrl in this tab (e.g. an experience that hands you back to the page you came from). */
+  externalSameTab?: boolean;
   heroImage?: string;
   acquisition?: AcquisitionInfo;
 }

@@ -97,8 +97,8 @@ export function ProjectHero({ project }: ProjectHeroProps) {
             {project.externalUrl ? (
               <Link
                 href={project.externalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                target={project.externalSameTab ? undefined : "_blank"}
+                rel={project.externalSameTab ? undefined : "noopener noreferrer"}
                 className={cn(projectHeroCtaClassName, "self-start md:self-end")}
               >
                 <span>View project</span>
