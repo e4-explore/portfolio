@@ -178,7 +178,7 @@ export class House {
     }
     this.#buildStair(lower);
     for (const wall of WALLS) this.#buildWall(wall, lower, attached.get(wall.name) ?? []);
-    this.#mesh('house-walls-lower', lower, { outline: true });
+    this.#mesh('house-walls-lower', lower, { outline: true, wall: true });
 
     this.#mesh(
       'house-floors',
@@ -331,7 +331,7 @@ export class House {
     const holder = new Group();
     holder.position.y = CUT * S; // upper part scales down onto the cut line
     this.root.add(holder);
-    const mesh = this.#mesh(`wall:${wall.name}`, upper, { outline: true }, holder);
+    const mesh = this.#mesh(`wall:${wall.name}`, upper, { outline: true, wall: true }, holder);
     this.walls.push({ wall, mesh, k: 1 });
   }
 
