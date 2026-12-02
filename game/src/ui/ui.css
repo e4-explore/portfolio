@@ -234,3 +234,20 @@ button:active { transform: translateY(1px); }
 }
 /* While the wardrobe is up, the game's other panels step aside. */
 body.wardrobe-open .panel, body.wardrobe-open .lil-gui.lil-root { opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+
+/* ---------- Desk screen portal (the portfolio page on the monitor) ---------- */
+.screen-portal {
+  position: fixed; left: 0; top: 0; z-index: 30;
+  transform-origin: 0 0; pointer-events: none; overflow: hidden;
+  background: #fff; will-change: transform, opacity;
+}
+.screen-portal iframe { width: 100%; height: 100%; border: 0; display: block; pointer-events: none; }
+.screen-portal-card {
+  width: 100%; height: 100%; display: grid; place-content: center; gap: 10px; text-align: center;
+  background: #f6f4ef; color: #1d1f24; font: 400 18px/1.4 system-ui, sans-serif;
+}
+.screen-portal-card b { font-size: 44px; letter-spacing: -0.02em; }
+.desk-hint {
+  top: calc(var(--gap) + var(--safe-t)); left: 50%; transform: translateX(-50%);
+  padding: 8px 14px; font-weight: 600; cursor: pointer; z-index: 11;
+}

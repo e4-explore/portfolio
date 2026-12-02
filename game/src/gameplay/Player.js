@@ -51,6 +51,10 @@ export class Player {
     this.pose = null; // PoseAdjust layer, once the model is in
     // Animation-panel preview: 'auto' follows movement; 'idle' / 'walk' force a clip in place.
     this.preview = { mode: 'auto', paused: false, scrub: 0, playback: 1, cycleSecs: 3 };
+    // Sitting: w eases toward target; while seated the root slides between the spot he stood on
+    // (`from`) and the seat. `pending` is a seat he's walking to.
+    this.sit = { w: 0, target: 0, seat: null, from: new Vector3(), pending: null };
+    this.hipDrop = 0; // world units the body lowers when seated (hip to knee, measured at load)
 
     if (loadAssets) {
       EventBus.emit(Events.PLAYER_MODEL, { status: 'loading' });
@@ -160,6 +164,13 @@ export class Player {
     // Feet keep pace with the ground: rate = actual speed / speed the clip was authored at.
     this.#syncWalkRate();
     this.pose = new PoseAdjust(model, clip(M.WALK_CLIP));
+    // Seated, the thighs go level, so the hips drop by about the hip→knee height standing.
+    model.updateMatrixWorld(true);
+    const bones = {};
+    model.traverse((o) => o.isBone && (bones[o.name] = o));
+    if (bones.Hips && bones.LeftLeg) {
+      this.hipDrop = bones.Hips.getWorldPosition(new Vector3()).y - bones.LeftLeg.getWorldPosition(new Vector3()).y;
+    }
     this.onModelReady?.();
   }
 
@@ -226,8 +237,51 @@ export class Player {
     return this.root.position;
   }
 
+  /** Seated (or settling into the seat). */
+  get seated() {
+    return this.sit.target === 1 && this.sit.w > 0.9;
+  }
+
+  /** Sit straight down at a seat {x, z, heading} (world), e.g. at start-up. */
+  sitNow(seat) {
+    const s = this.sit;
+    const p = worldToFt(seat.x, seat.z, HOUSE);
+    // Where he'll stand up to: the nearest walkable spot behind the chair.
+    const stand = this.nav.nearestFree(p.x, p.z + 1.5) ?? p;
+    ftToWorld(stand.x, stand.z, HOUSE, s.from);
+    s.seat = seat;
+    s.pending = null;
+    s.w = s.target = 1;
+    this.path = [];
+    this.root.position.x = seat.x;
+    this.root.position.z = seat.z;
+    this.heading = this.targetHeading = seat.heading;
+    this.root.rotation.y = this.heading;
+    this.#syncState();
+  }
+
+  /** Walk to a seat and sit down. */
+  sitAt(seat) {
+    if (this.sit.target === 1) return;
+    this.moveToWorld(seat.x, seat.z);
+    this.sit.pending = seat;
+    if (!this.path.length) this.#beginSit();
+  }
+
+  #beginSit() {
+    const s = this.sit;
+    s.seat = s.pending;
+    s.pending = null;
+    s.from.copy(this.root.position);
+    s.target = 1;
+    this.targetHeading = s.seat.heading;
+    this.marker.visible = false;
+  }
+
   moveToWorld(wx, wz) {
     if (GameState.ui?.modal) return; // e.g. the wardrobe is open
+    this.sit.pending = null;
+    if (this.sit.target === 1 || this.sit.w > 0.01) this.sit.target = 0; // stand up first
     // Clicking a wall, tree or post walks to the nearest free spot next to it.
     const clicked = worldToFt(wx, wz, HOUSE);
     const goal = this.nav.nearestFree(clicked.x, clicked.z);
@@ -265,6 +319,10 @@ export class Player {
   }
 
   update(dt, time, animateOnTwos) {
+    const s = this.sit;
+    s.w = Math.abs(s.w - s.target) < 0.002 ? s.target : MathUtils.damp(s.w, s.target, PLAYER.SIT_RATE, dt);
+    const k = MathUtils.smoothstep(s.w, 0, 1);
+    if (this.model) this.body.position.y = -this.hipDrop * k;
     this.#move(dt);
     this.#animate(dt, time, animateOnTwos);
     this.marker.scale.setScalar(1 + Math.sin(time * 6) * 0.06);
@@ -276,7 +334,16 @@ export class Player {
 
   #move(dt) {
     const pos = this.root.position;
-    let budget = PLAYER.SPEED * WORLD.TILE_SIZE * dt;
+    const s = this.sit;
+    // Sitting down / standing up: slide between the standing spot and the seat, and hold the
+    // walk until he's mostly up.
+    if (s.seat && s.w > 0.001) {
+      const k = MathUtils.smoothstep(s.w, 0, 1);
+      pos.x = s.from.x + (s.seat.x - s.from.x) * k;
+      pos.z = s.from.z + (s.seat.z - s.from.z) * k;
+      if (s.target === 1) this.targetHeading = s.seat.heading;
+    }
+    let budget = s.w > 0.25 ? 0 : PLAYER.SPEED * WORLD.TILE_SIZE * dt;
     while (budget > 0 && this.path.length) {
       const next = this.path[0];
       _v.subVectors(next, pos).setY(0);
@@ -299,10 +366,11 @@ export class Player {
     pos.y = Math.abs(floor - pos.y) < 1e-4 ? floor : pos.y + (floor - pos.y) * Math.min(1, dt * 14);
     this.#syncState();
     const wasMoving = GameState.player.moving;
-    GameState.player.moving = this.path.length > 0;
-    if (wasMoving && !GameState.player.moving) {
+    GameState.player.moving = this.path.length > 0 && s.w <= 0.25;
+    if (wasMoving && !this.path.length) {
       this.marker.visible = false;
       EventBus.emit(Events.PLAYER_ARRIVED, { position: { ...GameState.player.position } });
+      if (s.pending) this.#beginSit();
     }
     if (this.targetHeading !== undefined) {
       // shortest-arc turn
@@ -340,7 +408,7 @@ export class Player {
         pv.scrub = (this.walkBlend > 0.5 ? this.walkAction : this.idleAction).time /
           (this.walkBlend > 0.5 ? this.walkAction : this.idleAction).getClip().duration;
       }
-      this.pose?.apply(this.walkBlend);
+      this.pose?.apply(this.walkBlend, MathUtils.smoothstep(this.sit.w, 0, 1));
       return;
     }
     if (!this.legL) return; // fallback body not built yet

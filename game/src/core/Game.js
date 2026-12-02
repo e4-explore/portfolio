@@ -17,6 +17,8 @@ import { DebugPanel } from '../ui/DebugPanel.js';
 import { StylePanel } from '../ui/StylePanel.js';
 import { AnimPanel } from '../ui/AnimPanel.js';
 import { Wardrobe } from '../systems/Wardrobe.js';
+import { Desk } from '../level/Desk.js';
+import { ScreenPortal } from '../systems/ScreenPortal.js';
 
 // Orchestrator: creates systems, wires events, runs the loop. No gameplay logic here.
 export class Game {
@@ -47,6 +49,8 @@ export class Game {
     this.level.build();
     this.house = new House({ scene: this.scene, styles: this.styles, nav: this.nav });
     this.house.build();
+    this.desk = new Desk({ scene: this.scene, styles: this.styles, nav: this.nav });
+    this.desk.build();
     this.player = new Player({
       scene: this.scene,
       styles: this.styles,
@@ -75,6 +79,21 @@ export class Game {
     });
     EventBus.on(Events.ANIM_PANEL_TOGGLE, () => this.animPanel.toggle());
     this.wardrobe = new Wardrobe({ renderer: this.renderer, rig: this.rig, player: this.player });
+    // He starts at the desk. The page you came from (?from=/path, same site only; the site root
+    // when hosted under /play/house/) zooms out onto the monitor, and clicking the monitor while
+    // seated goes back to it.
+    this.player.sitNow(this.desk.seat);
+    const from = new URLSearchParams(location.search).get('from');
+    const entry = from && from.startsWith('/') && !from.startsWith('//') ? from : import.meta.env.BASE_URL !== '/' ? '/' : null;
+    this.portal = new ScreenPortal({
+      rig: this.rig,
+      desk: this.desk,
+      player: this.player,
+      entry,
+      isReady: () => this.intro.ready,
+    });
+    this.input.onPick = (px, py) => this.#pick(px, py);
+    this.portal.intro();
     this.#addHelp();
     this.#addActionBar();
     this.adaptive = new AdaptiveResolution(() => this.#resize());
@@ -109,6 +128,18 @@ export class Game {
     this.renderer.setAnimationLoop((ts) => this.#tick(ts));
   }
 
+  /** Clicks on the desk furniture: sit down, or (seated) click the screen to leave. */
+  #pick(px, py) {
+    if (this.portal.busy) return true; // swallow clicks while the page zooms
+    if (this.wardrobe.busy) return false;
+    const hit = this.desk.pick(this.rig.rayAt(px, py));
+    if (!hit) return false;
+    if (hit === 'screen' && this.player.seated) this.portal.exit();
+    else this.player.sitAt(this.desk.seat);
+    this.rig.resumeFollow();
+    return true;
+  }
+
   /** Lazy-loaded so glTF/Draco/KTX2 code isn't in the initial bundle until first use. */
   async getAssets() {
     if (!this.assets) {
@@ -131,6 +162,7 @@ export class Game {
       this.rig.exitBehind();
     }
     this.rig.tick(dt, this.player);
+    this.portal.update(dt);
     this.house.update(dt, this.player.position, this.rig.view);
 
     this.wardrobe.update(dt);

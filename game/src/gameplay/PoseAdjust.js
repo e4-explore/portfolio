@@ -62,6 +62,23 @@ const SWING = {
   forearmSwing: ['LeftForeArm', 'RightForeArm'],
   legSwing: ['LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'],
 };
+// Sitting at the desk, blended in by `sitWeight`: [bone, axis, degrees], both sides alike
+// (character space: +x rotation tips a downward limb backward, so thighs forward are −x).
+// The body is lowered by the thigh's length separately (Player), so the hips land on the seat.
+const SIT = [
+  ['Spine02', 'x', 9], // lean in toward the screen
+  ['Head', 'x', 7], // eyes down a touch
+  ['LeftArm', 'x', -34], // upper arms forward
+  ['RightArm', 'x', -34],
+  ['LeftArm', 'z', -6], // ...and in toward the body
+  ['RightArm', 'z', 6],
+  ['LeftForeArm', 'x', -58], // forearms out to the keyboard
+  ['RightForeArm', 'x', -58],
+  ['LeftUpLeg', 'x', -88], // thighs level with the seat
+  ['RightUpLeg', 'x', -88],
+  ['LeftLeg', 'x', 90], // shins back down to the floor
+  ['RightLeg', 'x', 90],
+];
 const AXES = { x: new Vector3(1, 0, 0), y: new Vector3(0, 1, 0), z: new Vector3(0, 0, 1) };
 const mirrorName = (n) => n.replace(/^Left/, 'Right');
 
@@ -91,6 +108,7 @@ export class PoseAdjust {
     // still holds last frame's adjusted rotation. Track clean/adjusted pairs to undo that first.
     const touched = new Set([...Object.values(SWING).flat()]);
     for (const rules of Object.values(RULES)) for (const [n] of rules) touched.add(n).add(mirrorName(n));
+    for (const [n] of SIT) touched.add(n);
     this.#setupFingers();
     this.track = [...touched].filter((n) => this.bones.has(n))
       .map((n) => ({ bone: this.bones.get(n), base: new Quaternion(), out: null }));
@@ -166,13 +184,20 @@ export class PoseAdjust {
     bone.quaternion.premultiply(_qm);
   }
 
-  /** Call right after mixer.update(). `walkWeight` 0..1 scales the swing controls. */
-  apply(walkWeight) {
+  /**
+   * Call right after mixer.update(). `walkWeight` 0..1 scales the swing controls;
+   * `sitWeight` 0..1 blends in the seated pose.
+   */
+  apply(walkWeight, sitWeight = 0) {
     for (const t of this.track) {
       if (t.out && t.bone.quaternion.equals(t.out)) t.bone.quaternion.copy(t.base); // mixer skipped it
       t.base.copy(t.bone.quaternion);
     }
     this.#adjust(walkWeight);
+    if (sitWeight > 0.001) {
+      const jobs = SIT.filter(([n]) => this.bones.has(n)).sort((a, b) => this.order.indexOf(a[0]) - this.order.indexOf(b[0]));
+      for (const [name, axis, deg] of jobs) this.#rotate(this.bones.get(name), axis, deg * sitWeight);
+    }
     this.#poseFingers();
     for (const t of this.track) (t.out ??= new Quaternion()).copy(t.bone.quaternion);
   }

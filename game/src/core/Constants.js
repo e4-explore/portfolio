@@ -55,7 +55,7 @@ export const CAMERA = {
   FOLLOW_RATE: 3, // 1/s damping toward the character's back
   FOLLOW_TARGET_RATE: 4, // 1/s: how tightly the overhead camera trails the character
   // Opening shot: start behind the character, then pull out to the overhead view.
-  INTRO_FLYOUT: true,
+  INTRO_FLYOUT: false, // replaced by the desk-screen intro (ScreenPortal)
   INTRO_HOLD_SECONDS: 0.8,
 };
 
@@ -64,7 +64,8 @@ export const PLAYER = {
   // ≈ 1.08 m/s: an easy stroll. The Walk clip's rate follows this, so the feet never slide.
   SPEED: 0.75, // tuned in the Animation panel
   TURN_SPEED: 14, // rad / second (slerp factor)
-  START_FT: { x: 50, z: -8 }, // house plan feet: the middle of the enclosed back porch
+  SIT_RATE: 4, // 1/s: sitting down / standing up blend
+  START_FT: { x: 45.7, z: -12 }, // house plan feet: at the office desk (he starts seated)
   WALK_CYCLE_HZ: 2.2,
   LIMB_SWING_RAD: 0.7,
   BOB_HEIGHT: 0.05,

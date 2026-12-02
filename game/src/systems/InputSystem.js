@@ -26,6 +26,7 @@ export class InputSystem {
     this.pinchAngle = 0;
     this.keys = new Set();
     this.disposers = [];
+    this.onPick = null; // (px, py) => true if a click hit something that handled it
 
     this.#listen(canvas, 'pointerdown', this.#onDown);
     this.#listen(window, 'pointermove', this.#onMove);
@@ -137,6 +138,11 @@ export class InputSystem {
     const wasPinch = this.pointers.size > 1;
     this.pointers.delete(e.pointerId);
     if (!this.panning && !this.rotating && !wasPinch && p.button === 0 && e.type === 'pointerup') {
+      // Objects first (the desk, its screen, the chair); otherwise it's a walk to the ground.
+      if (this.onPick?.(p.x, p.y)) {
+        if (this.pointers.size === 0) this.panning = this.rotating = false;
+        return;
+      }
       if (this.rig.screenToGround(p.x, p.y, _hit)) {
         EventBus.emit(Events.INPUT_CLICK_GROUND, { x: _hit.x, z: _hit.z });
       }

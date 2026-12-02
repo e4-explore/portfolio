@@ -98,7 +98,8 @@ export class CameraRig {
       const k = ease(f.t);
       this.yaw = f.from.yaw + wrap(f.to.yaw - f.from.yaw) * k;
       this.pitch = MathUtils.lerp(f.from.pitch, f.to.pitch, k);
-      this.camera.zoom = MathUtils.lerp(f.from.zoom, f.to.zoom, k);
+      // Zoom eases in log space, so a big pull-back reads as an even move rather than a lurch.
+      this.camera.zoom = Math.exp(MathUtils.lerp(Math.log(f.from.zoom), Math.log(f.to.zoom), k));
       this.camera.near = MathUtils.lerp(f.from.near, f.to.near, k);
       this.target.set(MathUtils.lerp(f.from.x, f.to.x, k), 0, MathUtils.lerp(f.from.z, f.to.z, k));
       this.camera.updateProjectionMatrix();
@@ -135,6 +136,36 @@ export class CameraRig {
   flyTo(to, dur = CAMERA.FLY_SECONDS) {
     const from = this.#snapshot();
     this.flight = { from, to: { ...from, ...to }, t: 0, dur: Math.max(dur, 0.001) };
+  }
+
+  /** Jump straight to a view (no easing). Missing fields keep their current value. */
+  jumpTo(to) {
+    this.flyTo(to, 0.001);
+    this.tick(1);
+  }
+
+  /** Progress of the current flight, 0..1 (1 when idle). */
+  get flightT() {
+    return this.flight ? this.flight.t : 1;
+  }
+
+  /**
+   * The view that frames a world point dead centre at the current yaw/pitch, zoomed so a
+   * rectangle of `spanX` × `spanY` screen units (world units, as projected) just covers the screen.
+   */
+  viewCovering(point, spanX, spanY, { yaw = this.yaw, pitch = this.pitch } = {}) {
+    const dir = new Vector3(Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch), Math.cos(pitch) * Math.cos(yaw));
+    const t = point.y / dir.y; // slide along the view line down to the ground
+    const viewW = this.camera.right - this.camera.left;
+    const viewH = this.camera.top - this.camera.bottom;
+    return { yaw, pitch, x: point.x - dir.x * t, z: point.z - dir.z * t, zoom: Math.max(viewW / spanX, viewH / spanY) };
+  }
+
+  /** A raycaster through a screen point (CSS px relative to the canvas). */
+  rayAt(px, py) {
+    _ndc.set((px / this.viewport.width) * 2 - 1, -(py / this.viewport.height) * 2 + 1);
+    _ray.setFromCamera(_ndc, this.camera);
+    return _ray;
   }
 
   /** Orbit (yaw) and tilt (pitch) around the target. Radians. */
