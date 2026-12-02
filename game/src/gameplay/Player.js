@@ -143,7 +143,7 @@ export class Player {
     this.model = model;
     // Outfits: drop the body triangles each worn garment covers (the base itself never changes).
     this.outfits = new BodyHider(model);
-    this.outfits.update();
+    this.outfits.setOutfit(M.OUTFIT); // garments ship in the model; one outfit is worn at a time
 
     const clip = (name) => {
       const c = gltf.animations.find((a) => a.name === name);
@@ -200,12 +200,12 @@ export class Player {
    */
   togglePart(part) {
     if (!this.model) return;
+    if (part === 'outfit') return void this.outfits?.cycle(); // suit → casual → none → …
     const prefix = part[0].toUpperCase() + part.slice(1) + '_';
     this.model.traverse((o) => {
       // The outline hull is a child, so hiding the part hides its outline too; never flip the hull itself.
       if (o.isSkinnedMesh && o.name.startsWith(prefix) && !o.name.endsWith(':outline')) o.visible = !o.visible;
     });
-    if (part === 'outfit') this.outfits?.update();
   }
 
   #syncWalkRate() {

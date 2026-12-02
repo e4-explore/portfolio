@@ -50,8 +50,9 @@ export class BodyHider {
     this.body = model.getObjectByName('Body');
     this.parts = [];
     model.traverse((o) => {
-      if (o.isSkinnedMesh && o.name.startsWith('Outfit_') && o.userData.hide) {
-        this.parts.push({ mesh: o, grid: decodeHide(o.userData.hide) });
+      // Every garment switches with its outfit; only those with a hide map (not e.g. the tie) hide body.
+      if (o.isSkinnedMesh && o.name.startsWith('Outfit_') && !o.name.endsWith(':outline')) {
+        this.parts.push({ mesh: o, grid: o.userData.hide ? decodeHide(o.userData.hide) : null });
       }
     });
     this.targets = new Map(); // geometry → { original index, model-space positions }
@@ -60,6 +61,25 @@ export class BodyHider {
 
   get hasOutfit() {
     return this.parts.length > 0;
+  }
+
+  /** Outfit names found on the garments (glTF extras `outfit`), e.g. ['casual', 'suit']. */
+  get names() {
+    return [...new Set(this.parts.map((pt) => pt.mesh.userData.outfit).filter(Boolean))];
+  }
+
+  /** Wear one outfit (or null for none): shows its garments, hides the rest, re-hides the body. */
+  setOutfit(name) {
+    this.current = name && this.names.includes(name) ? name : null;
+    for (const pt of this.parts) pt.mesh.visible = pt.mesh.userData.outfit === this.current;
+    this.update();
+    return this.current;
+  }
+
+  /** Next outfit in the list, then none, then back to the first. */
+  cycle() {
+    const order = [...this.names, null];
+    return this.setOutfit(order[(order.indexOf(this.current ?? null) + 1) % order.length]);
   }
 
   #target(mesh) {
@@ -87,7 +107,7 @@ export class BodyHider {
   /** Re-apply hiding for whichever garments are currently visible. */
   update() {
     if (!this.body) return;
-    const grids = this.parts.filter((pt) => pt.mesh.visible).map((pt) => pt.grid);
+    const grids = this.parts.filter((pt) => pt.mesh.visible && pt.grid).map((pt) => pt.grid);
     const meshes = [this.body];
     const hull = this.body.children.find((c) => c.name.endsWith(':outline'));
     if (hull) meshes.push(hull);
