@@ -80,6 +80,8 @@ export const PLAYER = {
     HEIGHT_TILES: 1.3,
     OUTFIT: 'casual', // outfit worn at start ('suit' | 'casual' | null); O cycles them. Comfy by default.
     HEIGHT_M: 1.88, // authored height in model units (6'2\" with the current hair); scale is based on this, not the bounding box
+    // The Idle pose plants the soles 3.2 cm below the model origin; lift by that so they rest on the floor.
+    FOOT_LIFT_M: 0.032,
     IDLE_CLIP: 'Idle',
     WALK_CLIP: 'Walk',
     // Ground speed the Walk clip was authored for, in model units (m) per second at

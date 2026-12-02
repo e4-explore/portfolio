@@ -18,6 +18,7 @@ import { HOUSE, PLAYER, WORLD } from '../core/Constants.js';
 import { EventBus, Events } from '../core/EventBus.js';
 import { GameState } from '../core/GameState.js';
 import { ftToWorld, paint, worldToFt } from '../level/geometry.js';
+import { floorTopFt } from '../level/HouseData.js';
 import { PoseAdjust } from './PoseAdjust.js';
 import { BodyHider } from './Outfits.js';
 
@@ -68,6 +69,7 @@ export class Player {
     this.#buildMarker();
 
     ftToWorld(PLAYER.START_FT.x, PLAYER.START_FT.z, HOUSE, this.root.position);
+    this.root.position.y = this.#floorY(this.root.position.x, this.root.position.z);
     this.heading = Math.PI / 4; // face the camera
     this.#syncState();
     scene.add(this.root);
@@ -128,6 +130,7 @@ export class Player {
     const height = M.HEIGHT_M ?? new Box3().setFromObject(model).getSize(_v).y;
     this.modelScale = (M.HEIGHT_TILES * WORLD.TILE_SIZE) / height;
     model.scale.setScalar(this.modelScale);
+    model.position.y = (M.FOOT_LIFT_M ?? 0) * this.modelScale;
 
     // Collect first: register() adds an outline hull as a child, which traverse would visit.
     const meshes = [];
@@ -232,7 +235,7 @@ export class Player {
     const path = goal && this.nav.findPath(start, goal);
     const at = goal ?? clicked;
     ftToWorld(at.x, at.z, HOUSE, this.marker.position);
-    this.marker.position.y = 0.04;
+    this.marker.position.y = this.#floorY(this.marker.position.x, this.marker.position.z) + 0.04;
     this.marker.visible = true;
     this.markerFlash = 0;
     if (!path) {
@@ -248,6 +251,12 @@ export class Player {
     }
     GameState.player.moving = this.path.length > 0;
     EventBus.emit(Events.PLAYER_PATH, { path: this.path.map((v) => ({ x: v.x, z: v.z })) });
+  }
+
+  /** World height of the floor surface under a world point (rooms sit a little above the lawn). */
+  #floorY(x, z) {
+    const p = worldToFt(x, z, HOUSE);
+    return floorTopFt(p.x, p.z) * HOUSE.FT;
   }
 
   #syncState() {
@@ -274,7 +283,8 @@ export class Player {
       const dist = _v.length();
       if (dist > 1e-4) this.targetHeading = Math.atan2(_v.x, _v.z);
       if (dist <= budget) {
-        pos.copy(next);
+        pos.x = next.x; // y follows the floor below
+        pos.z = next.z;
         budget -= dist;
         this.path.shift();
         this.phase += dist;
@@ -284,6 +294,9 @@ export class Player {
         budget = 0;
       }
     }
+    // Stand on the floor under him; ease over steps (lawn → stoop → foyer) instead of popping.
+    const floor = this.#floorY(pos.x, pos.z);
+    pos.y = Math.abs(floor - pos.y) < 1e-4 ? floor : pos.y + (floor - pos.y) * Math.min(1, dt * 14);
     this.#syncState();
     const wasMoving = GameState.player.moving;
     GameState.player.moving = this.path.length > 0;
