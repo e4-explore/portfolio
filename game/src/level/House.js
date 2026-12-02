@@ -1,10 +1,10 @@
-import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Group, MathUtils, Mesh } from 'three';
+import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Group, MathUtils, Mesh, PlaneGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HOUSE } from '../core/Constants.js';
 import { EventBus, Events } from '../core/EventBus.js';
 import { GameState } from '../core/GameState.js';
 import { paint, worldToFt } from './geometry.js';
-import { BUILTINS, COLORS, DOOR_HEAD_FT, FLOORS, INSIDE, ROOFS, STAIR, WALLS } from './HouseData.js';
+import { BUILTINS, COLORS, DOOR_HEAD_FT, FLOORS, INSIDE, ROOFS, SKYLIGHTS, STAIR, WALLS } from './HouseData.js';
 
 const T = HOUSE.WALL_THICKNESS_FT;
 const CUT = HOUSE.CUT_HEIGHT_FT;
@@ -39,6 +39,106 @@ const _ca = new Color();
 const _cb = new Color();
 function mix(a, b, t) {
   return _ca.set(a).lerp(_cb.set(b), t).getHex();
+}
+
+/** Lighten (k > 0) or darken (k < 0) a colour. */
+function shade(hex, k) {
+  return k >= 0 ? mix(hex, 0xffffff, k) : mix(hex, 0x000000, -k);
+}
+
+/** Deterministic 0..1 noise from two integers (plank tones, joint offsets). */
+function hash(a, b = 0) {
+  let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+
+/** Flat horizontal quad at height y (plan feet). */
+function quad(x0, x1, z0, z1, y, c) {
+  const g = new PlaneGeometry((x1 - x0) * S, (z1 - z0) * S);
+  g.rotateX(-Math.PI / 2);
+  g.translate(X((x0 + x1) / 2), y * S, Z((z0 + z1) / 2));
+  return paint(g, c);
+}
+
+/**
+ * One floor: a slab in the seam colour, with the pattern laid on top as flat quads.
+ * Rows and joints sit on a house-wide grid so open rooms read as one continuous floor.
+ */
+function floorGeometries([x0, x1, z0, z1, c, top, pattern]) {
+  if (!pattern) return [box(x0, x1, -0.4, top, z0, z1, c)];
+  const out = [box(x0, x1, -0.4, top - 0.01, z0, z1, pattern === 'slab' ? c : shade(c, -0.25))];
+  if (pattern === 'plank' || pattern === 'strip' || pattern === 'deck') {
+    const w = { plank: 0.6, strip: 0.21, deck: 0.46 }[pattern]; // board width
+    const gap = pattern === 'deck' ? 0.08 : 0.05;
+    const L = pattern === 'strip' ? 2.6 : 4.2; // board length
+    const amp = pattern === 'deck' ? 0.05 : 0.08; // tone variation
+    for (let r = Math.floor(z0 / w); r * w < z1; r++) {
+      const za = Math.max(z0, r * w + gap / 2);
+      const zb = Math.min(z1, (r + 1) * w - gap / 2);
+      if (zb - za < 0.02) continue;
+      if (pattern === 'deck') {
+        out.push(quad(x0, x1, za, zb, top, shade(c, (hash(r, 7) - 0.5) * 2 * amp)));
+        continue;
+      }
+      const off = hash(r) * L; // staggered joints, row by row
+      for (let k = Math.floor((x0 - off) / L); off + k * L < x1; k++) {
+        const xa = Math.max(x0, off + k * L + gap / 2);
+        const xb = Math.min(x1, off + (k + 1) * L - gap / 2);
+        if (xb - xa < 0.05) continue;
+        out.push(quad(xa, xb, za, zb, top, shade(c, (hash(r, k) - 0.5) * 2 * amp)));
+      }
+    }
+  } else if (pattern === 'tile') {
+    const g = 0.07; // grout
+    for (let i = Math.floor(x0); i < x1; i++) {
+      for (let j = Math.floor(z0); j < z1; j++) {
+        const xa = Math.max(x0, i + g / 2);
+        const xb = Math.min(x1, i + 1 - g / 2);
+        const za = Math.max(z0, j + g / 2);
+        const zb = Math.min(z1, j + 1 - g / 2);
+        if (xb - xa < 0.05 || zb - za < 0.05) continue;
+        out.push(quad(xa, xb, za, zb, top, shade(c, (hash(i, j) - 0.5) * 0.06)));
+      }
+    }
+  } else if (pattern === 'slab') {
+    const step = 10.5; // control joints
+    const jc = shade(c, -0.18);
+    for (let x = Math.ceil(x0 / step) * step; x < x1; x += step) out.push(quad(x - 0.05, x + 0.05, z0, z1, top, jc));
+    for (let z = Math.ceil(z0 / step) * step; z < z1; z += step) out.push(quad(x0, x1, z - 0.05, z + 0.05, top, jc));
+  }
+  return out;
+}
+
+/** Height of a gable roof's surface at (x, z), plan feet. */
+function roofY(r, x, z) {
+  const [x0, x1, z0, z1] = r.rect;
+  const [v, v0, v1] = r.axis === 'x' ? [z, z0, z1] : [x, x0, x1];
+  return r.eave + ((v1 - v0) / 2) * r.pitch - Math.abs(v - (v0 + v1) / 2) * r.pitch;
+}
+
+/** A flat rectangle lying on a roof slope, lifted a little off it. */
+function onRoof(r, [x0, x1, z0, z1], lift, color) {
+  const p = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => [X(x), (roofY(r, x, z) + lift) * S, Z(z)]);
+  const tris = [p[0], p[1], p[2], p[0], p[2], p[3]];
+  for (let i = 0; i < tris.length; i += 3) {
+    const [a, b, d] = [tris[i], tris[i + 1], tris[i + 2]];
+    const ny = (b[2] - a[2]) * (d[0] - a[0]) - (b[0] - a[0]) * (d[2] - a[2]);
+    if (ny < 0) [tris[i + 1], tris[i + 2]] = [d, b]; // face up
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(tris.flat(), 3));
+  g.computeVertexNormals();
+  return paint(g, color);
+}
+
+/** Office skylights: a trim curb and the glass, on the porch roof. */
+function skylightGeometries() {
+  const r = ROOFS[2];
+  return SKYLIGHTS.flatMap(([x0, x1, z0, z1]) => [
+    onRoof(r, [x0 - 0.25, x1 + 0.25, z0 - 0.25, z1 + 0.25], 0.12, COLORS.trim),
+    onRoof(r, [x0, x1, z0, z1], 0.2, COLORS.glass),
+  ]);
 }
 
 /**
@@ -82,11 +182,11 @@ export class House {
 
     this.#mesh(
       'house-floors',
-      FLOORS.map(([x0, x1, z0, z1, c, top]) => box(x0, x1, -0.4, top, z0, z1, c)),
+      FLOORS.flatMap((f) => floorGeometries(f)),
       { outline: false, ground: true },
     );
 
-    this.roof = this.#mesh('house-roof', ROOFS.map((r) => roofGeometry(r)), { outline: true });
+    this.roof = this.#mesh('house-roof', [...ROOFS.map((r) => roofGeometry(r)), ...skylightGeometries()], { outline: true });
 
     for (const wall of WALLS) this.nav.blockWall(wall, (wall.t ?? T) / 2);
     for (const b of BUILTINS) {
@@ -190,6 +290,25 @@ export class House {
         piece(a - 0.2, a, 0, DOOR_HEAD_FT + 0.2, w0, w1, trim);
         piece(b, b + 0.2, 0, DOOR_HEAD_FT + 0.2, w0, w1, trim);
         piece(a - 0.2, b + 0.2, DOOR_HEAD_FT, DOOR_HEAD_FT + 0.2, w0, w1, trim);
+      }
+    }
+    // Door leaves, standing open against the side they swing to (so the doorway stays walkable).
+    for (const [a, b, leaf] of wall.doors ?? []) {
+      if (!leaf) continue;
+      const top = Math.min(DOOR_HEAD_FT - 0.05, h);
+      const leaves = leaf.type === 'french' ? [[a, (b - a) / 2], [b, (b - a) / 2]] : [[leaf.hinge === 'b' ? b : a, b - a]];
+      for (const [hs, width] of leaves) {
+        const s0 = hs === a ? a + 0.04 : b - 0.19; // leaf edge-on at the hinge jamb
+        const w = width - 0.12;
+        const span = (n0, n1) => {
+          const p = leaf.swing * (t / 2 + n0);
+          const q = leaf.swing * (t / 2 + n1);
+          return [Math.min(p, q), Math.max(p, q)];
+        };
+        piece(s0, s0 + 0.15, 0.18, top, ...span(0, w), leaf.color ?? COLORS.closetDoor);
+        if (leaf.glass || leaf.screen) {
+          piece(s0 - 0.02, s0 + 0.17, 1.2, top - 0.5, ...span(0.3, w - 0.3), leaf.screen ? COLORS.sealed : COLORS.glass);
+        }
       }
     }
     // Closed doors drawn on one face (closet doors).
