@@ -1,0 +1,34 @@
+{
+  "mode": "merge",
+  "title": "Merge: closet-wardrobe",
+  "date": "2026-12-02",
+  "generated": "2026-12-02T17:37:39",
+  "since": "2026-12-02T02:34:43.941968+00:00",
+  "until": "2026-12-02T22:37:13.345746+00:00",
+  "merge": {
+    "commit": "1cada11e0ae2ba8489101e1b91b8f0205d350254",
+    "subject": "Merge closet-wardrobe: change outfits at the master bedroom closet [skip post]",
+    "branch": "closet-wardrobe",
+    "second_parent": "e197c8f198b5ffb93e4a8716658fa32fc86d9e59",
+    "parent": "57ba3bf2c38f6103c81fde90afd4650ad3a5a862"
+  },
+  "commits": [
+    {
+      "hash": "e197c8f",
+      "subject": "Closet wardrobe: change outfits at the master bedroom closet [skip post]"
+    }
+  ],
+  "chats": [],
+  "linked": [
+    {
+      "session": "48ff3d11-41d9-45ce-a927-cd0fdc53c9f3",
+      "title": "3D model house edits",
+      "folder": "2026-12-01-3d-model-house-edits"
+    },
+    {
+      "session": "6f960bd0-6fa8-4dbd-a174-b04fc63f0e61",
+      "title": "Character sheet to rigged 3D model",
+      "folder": "2026-11-30-character-sheet-to-rigged-3d-model"
+    }
+  ]
+}

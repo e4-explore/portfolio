@@ -107,6 +107,19 @@ export const NAV = {
   SNAP_RADIUS_CELLS: 6, // a click on a wall or tree snaps to the nearest free spot within this
 };
 
+// Master-bedroom closet: standing in ZONE_FT (house-plan feet, in front of the two closet doors)
+// offers "Change outfit"; the wardrobe view then dims the scene and lifts the character.
+export const WARDROBE = {
+  ZONE_FT: { x0: 0.5, x1: 11.5, z0: 11.0, z1: 15.0 },
+  CHAR_HEIGHT: 1.3, // world units (PLAYER.MODEL.HEIGHT_TILES)
+  FILL: 0.78, // share of the screen height the character fills
+  SHIFT_X: 0.32, // frame the character left of centre (fraction of half-width) to leave room for cards
+  PITCH_DEG: 10, // close-up camera, nearly eye level
+  DIM: 0.72, // background dim at full open
+  OPEN_SECONDS: 0.9,
+  CLOSE_SECONDS: 0.8,
+};
+
 export const RENDER = {
   MAX_PIXEL_RATIO: 2, // cap DPR: 3x phones would more than double fill cost for little gain
   POST_PIXEL_RATIO: 1.5, // post passes (Kuwahara etc.) are fill-bound; render them a bit lower

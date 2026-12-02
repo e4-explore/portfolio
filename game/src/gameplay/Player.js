@@ -224,6 +224,7 @@ export class Player {
   }
 
   moveToWorld(wx, wz) {
+    if (GameState.ui?.modal) return; // e.g. the wardrobe is open
     // Clicking a wall, tree or post walks to the nearest free spot next to it.
     const clicked = worldToFt(wx, wz, HOUSE);
     const goal = this.nav.nearestFree(clicked.x, clicked.z);

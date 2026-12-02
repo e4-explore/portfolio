@@ -1221,14 +1221,31 @@ You've hit your 5-hour limit · resets 1am (America/Indianapolis)
 
 > Continue
 
-<details><summary>Working notes (1)</summary>
+<details><summary>Working notes (3)</summary>
 
 - Everything parses. Testing in the game preview: Hades by default, the camera trailing a walk, a pan letting go, and Follow picking the character back up.
+- An earlier game dev server is still running on port 5173, so I'll open that one.
+- The change is pushed with `[skip post]`. I'm watching for the live site to pick up the new build and will confirm when it does.
 
 </details>
 
 **Claude's reply**
 
-An earlier game dev server is still running on port 5173, so I'll open that one.
+Both changes are live at https://ethanphilipgrove.com/play/house:
+
+- **Hades is the default style.** Anyone whose browser had remembered another style starts on Hades once.
+- **The camera follows the character.** It trails a step behind while the character walks and settles on them when they stop. Zooming and orbiting keep following.
+- **Panning lets go.** Dragging or using WASD frees the camera so you can look around the house.
+- **Getting back.** Clicking somewhere to walk picks the character back up. So does **F** or the **Follow** button, which used to be **Center**. Follow is lit while the camera is on the character and goes dim once you've panned away.
+
+**About the site you linked:** its 3D town never finished loading in my browser, so I couldn't watch its camera directly. The behavior above comes from what its page and link format show: the camera rides with the character, and you can look around freely. The site also stores the camera's position, zoom and angle in the link, so a view can be shared. I didn't copy that part. It's a small add if you want it.
+
+**How I checked it:** in a test run, the camera stayed on the character while it walked. A pan let go and dimmed the button, the Follow button picked the character back up, and walking after a pan resumed following too.
+
+**Other things that went live:**
+- **Suit outfit:** the live build also includes the suit outfit and outfit switching, which another session had already merged into `main`.
+- **Not shipped:** that session's wardrobe feature (the closet view in the master bedroom) is still in progress in the same files. I committed only my own lines and left its work untouched in your folder.
+
+Everything was pushed with `[skip post]`, so nothing went to X.
 
 ---
