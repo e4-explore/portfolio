@@ -26,7 +26,7 @@ Touch: tap to walk, one-finger drag to pan, pinch to zoom. The style row scrolls
 | `F` | Recenter on the character |
 | `1` – `5` | Toon / Spider-Verse / Arcane / Hades / Flat |
 | `H` / `B` | Hair / beard on or off |
-| `O` | Outfit on or off |
+| `O` | Next outfit: suit → casual → none |
 | `N` (or **Anim**) | Animation panel |
 | **Model** button | Character viewer (`viewer.html`) |
 | `` ` `` | Toggle the stats panel |
@@ -133,7 +133,16 @@ The Stats panel's **Character** row shows `ready` or `fallback: <reason>`, since
 
 8. **Outfits (first: casual — white tee, dark sweatpants, socks):** each garment is its own skinned mesh on the shared skeleton (`Outfit_*`), built from the base without touching it. The tee copies the body's chest, shoulders and sleeves (clean plane cuts, a crew neck snapped to an oval, scan holes fan-filled, relaxed so it spans hollows, kept clear of the body) plus a band that hangs straight from the chest to the hem (0.985 m, a couple of inches below the waistband); the sweatpants are two full-length legs that become halves of the hip outline above the crotch and meet at a centre seam: each leg hangs on a straight line from crotch to ankle and drapes from the seat (the cloth may only narrow slowly going down, so it bridges hollows), tapered at the ankle, elastic waist and cuffs; socks are a thin shell over the feet. Weights come from the body, colour is per vertex (no textures), and openings get turned-in hems. Each garment carries a hide map (glTF extras: a sparse 1 cm grid in model space); `src/gameplay/Outfits.js` drops body triangles with two or more covered corners while it's worn (body 24k → 11.5k triangles dressed) and restores them when it's off. Scripts: `build_casual.py`, `build_tee.py`, `build_pants.py`.
 
-Budget: ~28.3k triangles (body 24k + hair 3.5k + beard 0.8k), 54 joints, three textures (2048² body, 1024² hair and beard), 1.03 MB on disk. Outfits are the next step: fitted to this base (never the other way round) and hiding the body regions they cover.
+9. **Outfits (second: the suit, from the suit sheet).** Built with the same tools as the casual outfit, now in `tools/outfits/` (`build_all.sh` rebuilds every outfit in order):
+   - **Trousers:** the sweatpants pattern in dress mode: straight drape from the seat, slimmer, no elastic cuff, a hem that runs down to the shoe with a slight break, olive tweed fleck and a faint pressed crease.
+   - **Shoes:** a parametric last (heel counter, instep, vamp, toe box, welt) sized from the foot's length and width; tan leather, darker sole, cap-toe seam. Rigid on the foot bone.
+   - **Shirt:** the tee pattern with long sleeves, a closer fit, and a standing collar with splayed points; light blue.
+   - **Tie:** a strip laid on the shirt front from the knot to the waistband; lavender with a soft mottle.
+   - **Jacket:** the tee pattern with shoulder padding, more ease, a V opening to the top button with a cutaway below, lapels laid along the V, a collar standing round the back of the neck, and the hem at 0.80 m. It stays 8 mm outside the shirt and tie everywhere. Pocket flaps, pocket square and buttons are painted in vertex colour.
+   - Each garment is tagged with its outfit (`suit` / `casual`); `Outfits.js` wears one outfit at a time. `PLAYER.MODEL.OUTFIT` sets the starting outfit.
+   - Faces on single-sided pieces (tie, lapels) are forced to face forward, because the game draws front faces only.
+
+Budget: body 24k + hair 3.5k + beard 0.8k triangles, plus the outfit worn (casual ~13.5k, suit ~28k, with 11–13k body triangles hidden under it); 54 joints, three textures (2048² body, 1024² hair and beard), 1.41 MB on disk with both outfits.
 
 ## Blender MCP (run on your own machine)
 
