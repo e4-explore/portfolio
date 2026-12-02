@@ -2,7 +2,7 @@
   "mode": "chat",
   "title": "3D model house edits",
   "date": "2026-12-01",
-  "generated": "2026-12-02T17:37:17",
+  "generated": "2026-12-02T17:53:07",
   "chats": [
     {
       "session": "48ff3d11-41d9-45ce-a927-cd0fdc53c9f3",
@@ -1064,6 +1064,19 @@
             "The change is pushed with `[skip post]`. I'm watching for the live site to pick up the new build and will confirm when it does."
           ],
           "reply": "Both changes are live at https://ethanphilipgrove.com/play/house:\n\n- **Hades is the default style.** Anyone whose browser had remembered another style starts on Hades once.\n- **The camera follows the character.** It trails a step behind while the character walks and settles on them when they stop. Zooming and orbiting keep following.\n- **Panning lets go.** Dragging or using WASD frees the camera so you can look around the house.\n- **Getting back.** Clicking somewhere to walk picks the character back up. So does **F** or the **Follow** button, which used to be **Center**. Follow is lit while the camera is on the character and goes dim once you've panned away.\n\n**About the site you linked:** its 3D town never finished loading in my browser, so I couldn't watch its camera directly. The behavior above comes from what its page and link format show: the camera rides with the character, and you can look around freely. The site also stores the camera's position, zoom and angle in the link, so a view can be shared. I didn't copy that part. It's a small add if you want it.\n\n**How I checked it:** in a test run, the camera stayed on the character while it walked. A pan let go and dimmed the button, the Follow button picked the character back up, and walking after a pan resumed following too.\n\n**Other things that went live:**\n- **Suit outfit:** the live build also includes the suit outfit and outfit switching, which another session had already merged into `main`.\n- **Not shipped:** that session's wardrobe feature (the closet view in the master bedroom) is still in progress in the same files. I committed only my own lines and left its work untouched in your folder.\n\nEverything was pushed with `[skip post]`, so nothing went to X."
+        },
+        {
+          "n": 28,
+          "time": "2026-12-02T22:52:19.035Z",
+          "prompt": "Make the default outfit the comfy outfit",
+          "user_images": [],
+          "sent": [],
+          "previews": [],
+          "artifacts": [],
+          "notes": [
+            "I'll find where the default outfit is set. The other session is still editing the character files, so I'll be careful to touch only that setting."
+          ],
+          "reply": "The game now starts in the casual outfit. Committing just that line, rebuilding the live game and pushing."
         }
       ]
     }
@@ -2121,6 +2134,19 @@
         "The change is pushed with `[skip post]`. I'm watching for the live site to pick up the new build and will confirm when it does."
       ],
       "reply": "Both changes are live at https://ethanphilipgrove.com/play/house:\n\n- **Hades is the default style.** Anyone whose browser had remembered another style starts on Hades once.\n- **The camera follows the character.** It trails a step behind while the character walks and settles on them when they stop. Zooming and orbiting keep following.\n- **Panning lets go.** Dragging or using WASD frees the camera so you can look around the house.\n- **Getting back.** Clicking somewhere to walk picks the character back up. So does **F** or the **Follow** button, which used to be **Center**. Follow is lit while the camera is on the character and goes dim once you've panned away.\n\n**About the site you linked:** its 3D town never finished loading in my browser, so I couldn't watch its camera directly. The behavior above comes from what its page and link format show: the camera rides with the character, and you can look around freely. The site also stores the camera's position, zoom and angle in the link, so a view can be shared. I didn't copy that part. It's a small add if you want it.\n\n**How I checked it:** in a test run, the camera stayed on the character while it walked. A pan let go and dimmed the button, the Follow button picked the character back up, and walking after a pan resumed following too.\n\n**Other things that went live:**\n- **Suit outfit:** the live build also includes the suit outfit and outfit switching, which another session had already merged into `main`.\n- **Not shipped:** that session's wardrobe feature (the closet view in the master bedroom) is still in progress in the same files. I committed only my own lines and left its work untouched in your folder.\n\nEverything was pushed with `[skip post]`, so nothing went to X."
+    },
+    {
+      "n": 28,
+      "time": "2026-12-02T22:52:19.035Z",
+      "prompt": "Make the default outfit the comfy outfit",
+      "user_images": [],
+      "sent": [],
+      "previews": [],
+      "artifacts": [],
+      "notes": [
+        "I'll find where the default outfit is set. The other session is still editing the character files, so I'll be careful to touch only that setting."
+      ],
+      "reply": "The game now starts in the casual outfit. Committing just that line, rebuilding the live game and pushing."
     }
   ],
   "session": "48ff3d11-41d9-45ce-a927-cd0fdc53c9f3",

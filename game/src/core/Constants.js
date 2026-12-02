@@ -78,7 +78,7 @@ export const PLAYER = {
   MODEL: {
     URL: 'assets/models/character.glb', // under public/, resolved against Vite's BASE_URL
     HEIGHT_TILES: 1.3,
-    OUTFIT: 'suit', // outfit worn at start ('suit' | 'casual' | null); O cycles them
+    OUTFIT: 'casual', // outfit worn at start ('suit' | 'casual' | null); O cycles them. Comfy by default.
     HEIGHT_M: 1.88, // authored height in model units (6'2\" with the current hair); scale is based on this, not the bounding box
     IDLE_CLIP: 'Idle',
     WALK_CLIP: 'Walk',
