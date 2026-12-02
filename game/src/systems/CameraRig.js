@@ -96,8 +96,9 @@ export class CameraRig {
     if (f) {
       f.t = Math.min(1, f.t + dt / f.dur);
       const k = ease(f.t);
-      this.yaw = f.from.yaw + wrap(f.to.yaw - f.from.yaw) * k;
-      this.pitch = MathUtils.lerp(f.from.pitch, f.to.pitch, k);
+      const ka = f.angleLag ? Math.pow(k, f.angleLag) : k; // >1: zoom first, then orbit
+      this.yaw = f.from.yaw + wrap(f.to.yaw - f.from.yaw) * ka;
+      this.pitch = MathUtils.lerp(f.from.pitch, f.to.pitch, ka);
       // Zoom eases in log space, so a big pull-back reads as an even move rather than a lurch.
       this.camera.zoom = Math.exp(MathUtils.lerp(Math.log(f.from.zoom), Math.log(f.to.zoom), k));
       this.camera.near = MathUtils.lerp(f.from.near, f.to.near, k);
@@ -133,10 +134,13 @@ export class CameraRig {
     };
   }
 
-  /** Ease to a new view. Missing fields keep their current value. `panLag` > 1 pans later than it zooms. */
-  flyTo(to, dur = CAMERA.FLY_SECONDS, { panLag = 0 } = {}) {
+  /**
+   * Ease to a new view. Missing fields keep their current value. `panLag` / `angleLag` > 1 pan /
+   * orbit later than the zoom (< 1: earlier).
+   */
+  flyTo(to, dur = CAMERA.FLY_SECONDS, { panLag = 0, angleLag = 0 } = {}) {
     const from = this.#snapshot();
-    this.flight = { from, to: { ...from, ...to }, t: 0, dur: Math.max(dur, 0.001), panLag };
+    this.flight = { from, to: { ...from, ...to }, t: 0, dur: Math.max(dur, 0.001), panLag, angleLag };
   }
 
   /** Jump straight to a view (no easing). Missing fields keep their current value. */

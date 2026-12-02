@@ -245,9 +245,9 @@ export class Player {
   /** Sit straight down at a seat {x, z, heading} (world), e.g. at start-up. */
   sitNow(seat) {
     const s = this.sit;
-    const p = worldToFt(seat.x, seat.z, HOUSE);
-    // Where he'll stand up to: the nearest walkable spot behind the chair.
-    const stand = this.nav.nearestFree(p.x, p.z + 1.5) ?? p;
+    // Where he'll stand up to: the seat's own stand spot (or beside the chair), snapped to walkable.
+    const p = seat.stand ? worldToFt(seat.stand.x, seat.stand.z, HOUSE) : worldToFt(seat.x, seat.z, HOUSE);
+    const stand = this.nav.nearestFree(p.x, p.z) ?? p;
     ftToWorld(stand.x, stand.z, HOUSE, s.from);
     s.seat = seat;
     s.pending = null;

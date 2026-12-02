@@ -10,15 +10,31 @@ const Z = (z) => (z - HOUSE.ORIGIN_FT.z) * S;
 /**
  * The office desk, in plan feet. Modelled on the real one: an UPLIFT V2 standing desk, 60" × 30"
  * rubberwood butcher-block top on a black two-leg C-frame, 29" modesty panel, angled keypad,
- * desk mat, bamboo organizer and an E3 LED lamp. Against the office's back wall, so the monitor
- * faces the camera. The chair sits in front; the character faces the screen (−z).
+ * desk mat, bamboo organizer and an E3 LED lamp, plus monitor, keyboard and office chair.
+ *
+ * It's authored in "desk space" (a desk against a wall, user facing −z) and placed by PLACE:
+ * turned 180° into the office's back-right corner, so you sit with your back to the back wall,
+ * looking over the screen at the French doors (+z). From behind the chair you see the screen,
+ * which is where the way in/out of the game starts.
  */
-export const DESK = {
-  top: [43.2, 48.2, -15.6, -13.1], // x0, x1, z0, z1
-  topY: 2.6, // desktop surface, ft above grade (floor is 0.15; seated height ~29")
-  seat: { x: 45.7, z: -11.95 }, // chair centre; the character's hips go here
-  // The monitor's glass, facing +z: left/right x, bottom/top y, and the face's z.
+const PLACE = { cx: 45.7, cz: -14.35, tx: 54.8, tz: -12.15 }; // rotate 180° about (cx, cz), move centre to (tx, tz)
+const px = (x) => 2 * PLACE.cx - x + (PLACE.tx - PLACE.cx);
+const pz = (z) => 2 * PLACE.cz - z + (PLACE.tz - PLACE.cz);
+
+const AUTHORED = {
+  top: [43.2, 48.2, -15.6, -13.1],
+  seat: { x: 45.7, z: -11.95 },
   screen: { x0: 44.68, x1: 46.72, y0: 3.13, y1: 4.32, z: -14.83 },
+};
+
+export const DESK = {
+  top: [px(48.2), px(43.2), pz(-13.1), pz(-15.6)], // x0, x1, z0, z1 (placed)
+  topY: 2.6, // desktop surface, ft above grade (floor is 0.15; seated height ~29")
+  seat: { x: px(45.7), z: pz(-11.95) }, // chair centre; the character's hips go here
+  stand: { x: px(45.7) - 2.4, z: pz(-11.95) + 0.3 }, // where he stands up to (beside the chair)
+  heading: 0, // seated, facing +z (the French doors)
+  // The monitor's glass, seen from the chair: user's left/right x, bottom/top y, and the face's z.
+  screen: { left: px(44.68), right: px(46.72), y0: 3.13, y1: 4.32, z: pz(-14.83) },
 };
 
 const C = {
@@ -35,16 +51,17 @@ const C = {
   chairDark: 0x17181a,
 };
 
+// Geometry helpers take desk-space coordinates and place them (a 180° turn keeps boxes axis-aligned).
 function box(x0, x1, y0, y1, z0, z1, c) {
   const g = new BoxGeometry(Math.abs(x1 - x0) * S, (y1 - y0) * S, Math.abs(z1 - z0) * S);
-  g.translate(X((x0 + x1) / 2), ((y0 + y1) / 2) * S, Z((z0 + z1) / 2));
+  g.translate(X(px((x0 + x1) / 2)), ((y0 + y1) / 2) * S, Z(pz((z0 + z1) / 2)));
   return paint(g, c);
 }
 
 function quad(x0, x1, z0, z1, y, c) {
-  const g = new PlaneGeometry((x1 - x0) * S, (z1 - z0) * S);
+  const g = new PlaneGeometry(Math.abs(x1 - x0) * S, Math.abs(z1 - z0) * S);
   g.rotateX(-Math.PI / 2);
-  g.translate(X((x0 + x1) / 2), y * S, Z((z0 + z1) / 2));
+  g.translate(X(px((x0 + x1) / 2)), y * S, Z(pz((z0 + z1) / 2)));
   return paint(g, c);
 }
 
@@ -72,7 +89,7 @@ export class Desk {
   }
 
   build() {
-    const [x0, x1, z0, z1] = DESK.top;
+    const [x0, x1, z0, z1] = AUTHORED.top;
     const ty = DESK.topY;
     const parts = [];
 
@@ -104,10 +121,13 @@ export class Desk {
     parts.push(box(44.0, 47.4, ty, ty + 0.015, -14.9, -13.45, C.mat));
     parts.push(box(45.05, 46.35, ty + 0.015, ty + 0.08, -14.05, -13.65, C.keyboard));
     parts.push(box(46.62, 46.82, ty + 0.015, ty + 0.06, -13.95, -13.7, C.keyboard));
-    parts.push(box(45.35, 46.05, ty, ty + 0.04, -15.25, -14.8, C.frame)); // monitor foot
-    parts.push(box(45.6, 45.8, ty + 0.04, 3.3, -15.12, -14.98, C.frame)); // neck
-    const sc = DESK.screen;
-    parts.push(box(sc.x0 - 0.08, sc.x1 + 0.08, sc.y0 - 0.08, sc.y1 + 0.08, sc.z - 0.16, sc.z - 0.02, C.bezel));
+    // The monitor (stand + bezel) is its own mesh: clicking any of it, front or back, is "the computer".
+    const sc = AUTHORED.screen;
+    const monitor = [
+      box(45.35, 46.05, ty, ty + 0.04, -15.25, -14.8, C.frame), // foot
+      box(45.6, 45.8, ty + 0.04, 3.3, -15.12, -14.98, C.frame), // neck
+      box(sc.x0 - 0.08, sc.x1 + 0.08, sc.y0 - 0.08, sc.y1 + 0.08, sc.z - 0.16, sc.z - 0.02, C.bezel),
+    ];
     parts.push(box(47.5, 47.85, ty, ty + 0.05, -15.45, -15.1, C.frame)); // lamp base
     parts.push(box(47.62, 47.72, ty + 0.05, 4.3, -15.33, -15.23, C.frame)); // lamp post
     parts.push(box(46.9, 47.72, 4.24, 4.32, -15.33, -15.23, C.frame)); // lamp arm
@@ -116,15 +136,16 @@ export class Desk {
     parts.push(box(43.75, 43.8, ty + 0.34, ty + 0.5, -15.45, -15.1, tone(C.bamboo, -0.1)));
 
     this.deskMesh = this.#mesh('desk', parts, true);
+    this.monitorMesh = this.#mesh('desk-monitor', monitor, true);
     // The glass on its own mesh: it's what you click to leave, and its corners place the page.
     this.screenMesh = this.#mesh('desk-screen', [box(sc.x0, sc.x1, sc.y0, sc.y1, sc.z - 0.03, sc.z, C.screen)], false);
     this.chairMesh = this.#mesh('desk-chair', this.#chairParts(), true);
 
-    this.nav.blockRect(x0, x1, z0, z1);
+    this.nav.blockRect(...DESK.top);
   }
 
   #chairParts() {
-    const { x, z } = DESK.seat;
+    const { x, z } = AUTHORED.seat;
     const p = [];
     p.push(box(x - 1.0, x + 1.0, 0.2, 0.32, z - 0.09, z + 0.09, C.chairDark)); // star base
     p.push(box(x - 0.09, x + 0.09, 0.2, 0.32, z - 1.0, z + 1.0, C.chairDark));
@@ -153,25 +174,36 @@ export class Desk {
     return mesh;
   }
 
-  /** Where the character sits: world x/z of the seat, facing the screen (−z). */
+  /** Where the character sits (world x/z, facing the screen), and where he stands up to. */
   get seat() {
-    return { x: X(DESK.seat.x), z: Z(DESK.seat.z), heading: Math.PI };
+    return {
+      x: X(DESK.seat.x),
+      z: Z(DESK.seat.z),
+      heading: DESK.heading,
+      stand: { x: X(DESK.stand.x), z: Z(DESK.stand.z) },
+    };
   }
 
   /** The monitor glass in world space: [top-left, top-right, bottom-left], as seen from the chair. */
   screenCorners(out = [new Vector3(), new Vector3(), new Vector3()]) {
     const s = DESK.screen;
-    out[0].set(X(s.x0), s.y1 * S, Z(s.z));
-    out[1].set(X(s.x1), s.y1 * S, Z(s.z));
-    out[2].set(X(s.x0), s.y0 * S, Z(s.z));
+    out[0].set(X(s.left), s.y1 * S, Z(s.z));
+    out[1].set(X(s.right), s.y1 * S, Z(s.z));
+    out[2].set(X(s.left), s.y0 * S, Z(s.z));
     return out;
   }
 
-  /** What a click ray hits first: 'screen' | 'desk' | 'chair' | null. */
+  /** Unit vector the glass faces (toward the chair), world space. */
+  get screenNormal() {
+    return new Vector3(Math.sin(DESK.heading + Math.PI), 0, Math.cos(DESK.heading + Math.PI));
+  }
+
+  /** What a click ray hits first: 'screen' (the monitor, glass or back) | 'desk' | 'chair' | null. */
   pick(raycaster) {
-    const hit = raycaster.intersectObjects([this.screenMesh, this.deskMesh, this.chairMesh], false)[0];
+    const hit = raycaster.intersectObjects([this.screenMesh, this.monitorMesh, this.deskMesh, this.chairMesh], false)[0];
     if (!hit) return null;
-    return hit.object === this.screenMesh ? 'screen' : hit.object === this.chairMesh ? 'chair' : 'desk';
+    if (hit.object === this.screenMesh || hit.object === this.monitorMesh) return 'screen';
+    return hit.object === this.chairMesh ? 'chair' : 'desk';
   }
 
   dispose() {

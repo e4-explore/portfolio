@@ -65,7 +65,7 @@ export const PLAYER = {
   SPEED: 0.75, // tuned in the Animation panel
   TURN_SPEED: 14, // rad / second (slerp factor)
   SIT_RATE: 4, // 1/s: sitting down / standing up blend
-  START_FT: { x: 45.7, z: -12 }, // house plan feet: at the office desk (he starts seated)
+  START_FT: { x: 54.8, z: -14.5 }, // house plan feet: at the office desk (he starts seated)
   WALK_CYCLE_HZ: 2.2,
   LIMB_SWING_RAD: 0.7,
   BOB_HEIGHT: 0.05,

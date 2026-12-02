@@ -2,8 +2,15 @@ import { MathUtils, Vector3 } from 'three';
 import { CAMERA } from '../core/Constants.js';
 
 const D2R = MathUtils.DEG2RAD;
-const INTRO = { HOLD: 0.45, FLY: 2.8, FADE: 0.5, ZOOM_OUT: 1.55, READY_TIMEOUT: 6 };
-const EXIT = { FADE: 0.3, FLY: 1.4 };
+// Behind the chair, over the shoulder: steep enough that his head sits below the screen.
+const BEHIND_PITCH_DEG = 32;
+// Lags shape the move: the intro scales out behind the chair first, then orbits round; the exit
+// orbits back behind first, then pushes in.
+const INTRO = { HOLD: 0.45, FLY: 3.6, ZOOM_OUT: 1.55, READY_TIMEOUT: 6, PAN_LAG: 2.0, ANGLE_LAG: 1.9 };
+const EXIT = { FLY: 2.6, PAN_LAG: 0.5, ANGLE_LAG: 0.5 };
+// Things nearer the camera than this (world units in front of the glass) are clipped while framed
+// on the screen: the back wall stub, porch, yard trees. The character and chair stay in.
+const CLIP_AHEAD = 1.2;
 const _p = [new Vector3(), new Vector3(), new Vector3()];
 const _q = new Vector3();
 
@@ -11,13 +18,15 @@ const _q = new Vector3();
  * The way in and out of the game through the desk monitor.
  *
  * Way in: the portfolio page you came from (an iframe of the same page) fills the screen. The
- * camera starts framed on the monitor glass and pulls back to the overhead view while the page
- * is pinned onto the glass — each frame the glass's three corners are projected to the screen
- * and the page gets the matching 2D affine transform (exact, because the camera is
- * orthographic). Then the page fades into the monitor.
+ * camera starts behind the seated character, framed on the monitor glass, then orbits round and
+ * pulls back to the overhead view. All the while the page is pinned onto the glass — each frame
+ * the glass's three corners are projected to the screen and the page gets the matching 2D affine
+ * transform (exact, because the camera is orthographic) — and it fades out as the screen turns
+ * away from the camera.
  *
- * Way out: sitting at the desk, click the screen. The page fades back onto the glass, the camera
- * pushes in until it fills the screen, and the browser goes to that page.
+ * Way out: sitting at the desk, click the screen. The camera orbits back behind the chair, the
+ * page fades in on the glass as it turns toward you, then grows to fill the window and the
+ * browser goes to that page.
  */
 export class ScreenPortal {
   /**
@@ -34,7 +43,7 @@ export class ScreenPortal {
     this.player = player;
     this.entry = entry;
     this.isReady = isReady;
-    this.state = 'idle'; // idle | hold | in | fade | exitFade | exitFly | leaving
+    this.state = 'idle'; // idle | hold | in | exitFly | leaving
     this.t = 0;
     this.loaded = false;
     this.#buildDom();
@@ -98,12 +107,15 @@ export class ScreenPortal {
     this.#fill();
     this.el.hidden = false;
     this.el.style.opacity = '0';
-    this.state = 'exitFade';
+    this.rig.flyTo(this.#behindView(), EXIT.FLY, { panLag: EXIT.PAN_LAG, angleLag: EXIT.ANGLE_LAG });
+    this.state = 'exitFly';
     this.t = 0;
   }
 
-  /** Default overhead angles, framed so the monitor glass covers the screen. */
-  #closeView(yaw, pitch) {
+  /** Behind the seated character, framed so the monitor glass covers the window. */
+  #behindView() {
+    const yaw = this.player.sit.seat ? this.player.sit.seat.heading + Math.PI : this.rig.yaw;
+    const pitch = BEHIND_PITCH_DEG * D2R;
     const [tl, tr, bl] = this.desk.screenCorners(_p);
     const right = new Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
     const up = new Vector3(-Math.sin(pitch) * Math.sin(yaw), Math.cos(pitch), -Math.sin(pitch) * Math.cos(yaw));
@@ -113,10 +125,21 @@ export class ScreenPortal {
       return Math.max(...d) - Math.min(...d);
     };
     const centre = new Vector3().addVectors(tr, bl).multiplyScalar(0.5);
-    return this.rig.viewCovering(centre, span(right), span(up), { yaw, pitch });
+    const view = this.rig.viewCovering(centre, span(right), span(up), { yaw, pitch });
+    // Distance from the camera to the glass along the view line, then clip just in front of it.
+    const toGlass = CAMERA.DISTANCE - centre.y / Math.sin(pitch);
+    view.near = Math.max(CAMERA.NEAR, toGlass - CLIP_AHEAD);
+    return view;
   }
 
-  /** CSS affine transform taking the full-screen page onto the monitor glass. */
+  /** How squarely the glass faces the camera: 1 head-on, 0 edge-on, < 0 from behind. */
+  #facing() {
+    const n = this.desk.screenNormal;
+    const { yaw, pitch } = this.rig;
+    return n.x * Math.sin(yaw) * Math.cos(pitch) + n.z * Math.cos(yaw) * Math.cos(pitch);
+  }
+
+  /** CSS affine transform taking the full-window page onto the monitor glass. */
   #glassMatrix() {
     const { width: W, height: H } = this.rig.viewport;
     const cam = this.rig.camera;
@@ -135,6 +158,7 @@ export class ScreenPortal {
     this.el.style.transform = `matrix(${m.map((n) => n.toFixed(5)).join(',')})`;
   }
 
+  /** w = 0: full window; w = 1: on the glass. */
   #blend(w) {
     const g = this.#glassMatrix();
     const id = [1, 0, 0, 1, 0, 0];
@@ -149,47 +173,34 @@ export class ScreenPortal {
         this.#setTransform([1, 0, 0, 1, 0, 0]);
         const ready = this.isReady() && (this.loaded || this.t > INTRO.READY_TIMEOUT);
         if (ready && this.t > INTRO.HOLD) {
-          const yaw = CAMERA.YAW_DEG * D2R;
-          const pitch = CAMERA.PITCH_DEG * D2R;
-          this.rig.jumpTo(this.#closeView(yaw, pitch));
-          // Pan late so the monitor stays near the middle while the zoom does the work.
-          this.rig.flyTo({ yaw, pitch, zoom: INTRO.ZOOM_OUT, x: p.x, z: p.z }, INTRO.FLY, { panLag: 2.2 });
+          this.rig.jumpTo(this.#behindView());
+          this.rig.flyTo(
+            { yaw: CAMERA.YAW_DEG * D2R, pitch: CAMERA.PITCH_DEG * D2R, zoom: INTRO.ZOOM_OUT, near: CAMERA.NEAR, x: p.x, z: p.z },
+            INTRO.FLY,
+            { panLag: INTRO.PAN_LAG, angleLag: INTRO.ANGLE_LAG },
+          );
           this.state = 'in';
         }
         break;
       }
       case 'in': {
-        // Glued to the glass almost at once; the skew grows in as the camera pulls back.
-        this.#blend(MathUtils.smoothstep(this.rig.flightT, 0, 0.35));
+        // On the glass almost at once; it fades as the screen turns away during the orbit.
+        this.#blend(MathUtils.smoothstep(this.rig.flightT, 0, 0.3));
+        this.el.style.opacity = String(MathUtils.smoothstep(this.#facing(), 0.2, 0.6));
         if (!this.rig.busy) {
-          this.state = 'fade';
-          this.t = 0;
-        }
-        break;
-      }
-      case 'fade': {
-        this.#blend(1);
-        this.el.style.opacity = String(1 - MathUtils.clamp(this.t / INTRO.FADE, 0, 1));
-        if (this.t >= INTRO.FADE) {
           this.el.hidden = true;
           this.el.replaceChildren(); // let the page go
           this.state = 'idle';
         }
         break;
       }
-      case 'exitFade': {
-        this.#blend(1);
-        this.el.style.opacity = String(MathUtils.clamp(this.t / EXIT.FADE, 0, 1));
-        if (this.t >= EXIT.FADE) {
-          this.rig.flyTo(this.#closeView(this.rig.yaw, this.rig.pitch), EXIT.FLY, { panLag: 0.45 }); // centre the monitor early
-          this.state = 'exitFly';
-        }
-        break;
-      }
       case 'exitFly': {
-        this.#blend(1 - MathUtils.smoothstep(this.rig.flightT, 0.6, 1));
+        // Fades in as the screen turns toward the camera, then grows to fill the window.
+        this.#blend(1 - MathUtils.smoothstep(this.rig.flightT, 0.72, 1));
+        this.el.style.opacity = String(MathUtils.smoothstep(this.#facing(), 0.2, 0.6));
         if (!this.rig.busy) {
           this.#setTransform([1, 0, 0, 1, 0, 0]);
+          this.el.style.opacity = '1';
           this.state = 'leaving';
           window.location.assign(this.entry);
         }
