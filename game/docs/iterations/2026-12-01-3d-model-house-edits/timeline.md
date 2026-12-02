@@ -1278,8 +1278,22 @@ The other session's uncommitted edits in `Constants.js`, `Player.js` and `HouseD
 
 > for the changing of the angle. So rotating around. Let's invert the rotation controls. It felt odd to me, not natural at first, but then I realized it seemed backwards.
 
+<details><summary>Working notes (2)</summary>
+
+- I'll flip the orbit direction everywhere you can rotate: right-drag, Q/E, the ⟲ ⟳ buttons and the two-finger twist. Tilt stays as it is. First, checking which files the other session has open.
+- The change is pushed. I'm waiting for the live site to pick up the new build and will confirm when it does.
+
+</details>
+
 **Claude's reply**
 
-I'll flip the orbit direction everywhere you can rotate: right-drag, Q/E, the ⟲ ⟳ buttons and the two-finger twist. Tilt stays as it is. First, checking which files the other session has open.
+Orbiting the camera now turns the other way, and it's live at https://ethanphilipgrove.com/play/house.
+
+- **What flipped:** right-drag, the Q and E keys, the ⟲ ⟳ buttons and the two-finger twist on a phone. They all use one shared setting, so they still turn the same way as each other.
+- **What didn't change:** tilt, with Z/X or dragging up and down.
+- **How I checked it:** in a local test, a 100-pixel right-drag turned the camera +40° where it used to turn −40°. A tap of E now turns −3° instead of +3°.
+- **If it feels wrong again:** `ORBIT_SIGN` in `game/src/core/Constants.js` flips it back.
+
+I committed only my two files, rebuilt the live game and pushed with `[skip post]`, so nothing went to X.
 
 ---

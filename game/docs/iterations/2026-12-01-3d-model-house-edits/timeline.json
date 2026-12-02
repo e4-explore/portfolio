@@ -2,7 +2,7 @@
   "mode": "chat",
   "title": "3D model house edits",
   "date": "2026-12-01",
-  "generated": "2026-12-02T18:13:44",
+  "generated": "2026-12-02T18:18:43",
   "chats": [
     {
       "session": "48ff3d11-41d9-45ce-a927-cd0fdc53c9f3",
@@ -1088,8 +1088,11 @@
           "sent": [],
           "previews": [],
           "artifacts": [],
-          "notes": [],
-          "reply": "I'll flip the orbit direction everywhere you can rotate: right-drag, Q/E, the \u27f2 \u27f3 buttons and the two-finger twist. Tilt stays as it is. First, checking which files the other session has open."
+          "notes": [
+            "I'll flip the orbit direction everywhere you can rotate: right-drag, Q/E, the \u27f2 \u27f3 buttons and the two-finger twist. Tilt stays as it is. First, checking which files the other session has open.",
+            "The change is pushed. I'm waiting for the live site to pick up the new build and will confirm when it does."
+          ],
+          "reply": "Orbiting the camera now turns the other way, and it's live at https://ethanphilipgrove.com/play/house.\n\n- **What flipped:** right-drag, the Q and E keys, the \u27f2 \u27f3 buttons and the two-finger twist on a phone. They all use one shared setting, so they still turn the same way as each other.\n- **What didn't change:** tilt, with Z/X or dragging up and down.\n- **How I checked it:** in a local test, a 100-pixel right-drag turned the camera +40\u00b0 where it used to turn \u221240\u00b0. A tap of E now turns \u22123\u00b0 instead of +3\u00b0.\n- **If it feels wrong again:** `ORBIT_SIGN` in `game/src/core/Constants.js` flips it back.\n\nI committed only my two files, rebuilt the live game and pushed with `[skip post]`, so nothing went to X."
         }
       ]
     }
@@ -2171,8 +2174,11 @@
       "sent": [],
       "previews": [],
       "artifacts": [],
-      "notes": [],
-      "reply": "I'll flip the orbit direction everywhere you can rotate: right-drag, Q/E, the \u27f2 \u27f3 buttons and the two-finger twist. Tilt stays as it is. First, checking which files the other session has open."
+      "notes": [
+        "I'll flip the orbit direction everywhere you can rotate: right-drag, Q/E, the \u27f2 \u27f3 buttons and the two-finger twist. Tilt stays as it is. First, checking which files the other session has open.",
+        "The change is pushed. I'm waiting for the live site to pick up the new build and will confirm when it does."
+      ],
+      "reply": "Orbiting the camera now turns the other way, and it's live at https://ethanphilipgrove.com/play/house.\n\n- **What flipped:** right-drag, the Q and E keys, the \u27f2 \u27f3 buttons and the two-finger twist on a phone. They all use one shared setting, so they still turn the same way as each other.\n- **What didn't change:** tilt, with Z/X or dragging up and down.\n- **How I checked it:** in a local test, a 100-pixel right-drag turned the camera +40\u00b0 where it used to turn \u221240\u00b0. A tap of E now turns \u22123\u00b0 instead of +3\u00b0.\n- **If it feels wrong again:** `ORBIT_SIGN` in `game/src/core/Constants.js` flips it back.\n\nI committed only my two files, rebuilt the live game and pushed with `[skip post]`, so nothing went to X."
     }
   ],
   "session": "48ff3d11-41d9-45ce-a927-cd0fdc53c9f3",

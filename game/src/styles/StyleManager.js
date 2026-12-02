@@ -9,7 +9,7 @@ import { TUNED_STYLE_DEFAULTS } from './tuned.js';
 import { applyValues } from '../ui/Presets.js';
 
 // Owns every style instance and every "styleable" mesh. Switching style is just
-// reassigning one shared material per role (surface / ground / outline), toggling the
+// reassigning one shared material per role (surface / ground / wall / outline), toggling the
 // outline hulls, and handing the post material to the PostPipeline.
 export class StyleManager {
   constructor({ scene, renderer, camera, post }) {
@@ -31,11 +31,12 @@ export class StyleManager {
   /**
    * Make a mesh follow the active style.
    * @param {Mesh|InstancedMesh} mesh
-   * @param {{ outline?: boolean, ground?: boolean, map?: import('three').Texture|null }} opts
+   * @param {{ outline?: boolean, ground?: boolean, wall?: boolean, map?: import('three').Texture|null }} opts
+   *   `wall`: use the style's quieter wall material, if it has one.
    *   `map`: base-colour texture (e.g. a glTF character). Without it, vertex colour is used.
    */
-  register(mesh, { outline = true, ground = false, map = null } = {}) {
-    const entry = { mesh, ground, map, outlineMesh: null };
+  register(mesh, { outline = true, ground = false, wall = false, map = null } = {}) {
+    const entry = { mesh, ground, wall, map, outlineMesh: null };
     if (outline) entry.outlineMesh = this.#createOutlineMesh(mesh);
     this.entries.push(entry);
     if (this.current) this.#apply(entry, this.current);
@@ -85,7 +86,9 @@ export class StyleManager {
   }
 
   #apply(entry, style) {
-    entry.mesh.material = entry.ground ? style.ground : this.#surfaceFor(style, entry.map);
+    entry.mesh.material = entry.ground
+      ? style.ground
+      : (entry.wall && style.wall) || this.#surfaceFor(style, entry.map);
     if (entry.outlineMesh) {
       entry.outlineMesh.visible = !!style.outline;
       if (style.outline) entry.outlineMesh.material = style.outline;

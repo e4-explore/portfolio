@@ -1,0 +1,34 @@
+{
+  "mode": "merge",
+  "title": "Merge: softer-hades-walls",
+  "date": "2026-12-02",
+  "generated": "2026-12-02T18:18:45",
+  "since": "2026-12-02T22:53:40.578587+00:00",
+  "until": "2026-12-02T23:18:40.583415+00:00",
+  "merge": {
+    "commit": "75074d7459601120175ed4ddd380af8b55ccbe39",
+    "subject": "Merge softer-hades-walls: calmer walls in the Hades style [skip post]",
+    "branch": "softer-hades-walls",
+    "second_parent": "6f5bc96b6ab97f9dbc1e71597a6ef4a98adf5f48",
+    "parent": "4a5b48121dd94b08d9eddc236023e5e373a71a09"
+  },
+  "commits": [
+    {
+      "hash": "6f5bc96",
+      "subject": "Soften the walls in the Hades style [skip post]"
+    }
+  ],
+  "chats": [],
+  "linked": [
+    {
+      "session": "48ff3d11-41d9-45ce-a927-cd0fdc53c9f3",
+      "title": "3D model house edits",
+      "folder": "2026-12-01-3d-model-house-edits"
+    },
+    {
+      "session": "6f960bd0-6fa8-4dbd-a174-b04fc63f0e61",
+      "title": "Character sheet to rigged 3D model",
+      "folder": "2026-11-30-character-sheet-to-rigged-3d-model"
+    }
+  ]
+}

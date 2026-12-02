@@ -19,6 +19,7 @@ uniform sampler2D uBrush;
 uniform float uBrushScale;
 uniform float uEdgeBreakup;
 uniform float uShadowEdge;
+uniform float uEdgeSoft;
 uniform vec3 uShadowTint;
 uniform float uSpotBlack;
 uniform vec3 uInk;
@@ -44,11 +45,12 @@ void main() {
   float k = dot(n, l) + (b - 0.5) * uEdgeBreakup;
   float aa = fwidth(k) * 0.75 + 1e-4;
 
-  float lit = smoothstep(uShadowEdge - aa, uShadowEdge + aa, k);
+  float soft = aa + uEdgeSoft;
+  float lit = smoothstep(uShadowEdge - soft, uShadowEdge + soft, k);
   vec3 col = mix(base * uShadowTint, base, lit);
 
   // Flat painted highlight on the most-lit planes.
-  float hi = smoothstep(uHighlightEdge - aa, uHighlightEdge + aa, k);
+  float hi = smoothstep(uHighlightEdge - soft, uHighlightEdge + soft, k);
   col = mix(col, base * (1.0 + uHighlight), hi);
 
   // Ink feathering: short parallel strokes in a band just inside the shadow edge.
@@ -128,6 +130,7 @@ export function createHadesStyle() {
       uBrushScale: { value: 0.9 },
       uEdgeBreakup: { value: 0.45 },
       uShadowEdge: { value: 0.12 },
+      uEdgeSoft: { value: 0 },
       uShadowTint: { value: new Color(0x6f6497) },
       uSpotBlack: { value: -0.45 },
       uInk: { value: new Color(0x120e16) },
@@ -153,6 +156,22 @@ export function createHadesStyle() {
   groundUniforms.uFeather.value = 0.4;
   const ground = createSurfaceMaterial({ name: 'HadesGround', fragmentShader, uniforms: groundUniforms });
   const g = ground.uniforms;
+  // Walls are big flat planes, where the figure's hard two-tone reads as loud blotches.
+  // They keep the brushed texture but in a narrow range: pale shadow, soft edge, no spot
+  // blacks, no rim. Shadow edge, highlight edge and brush scale stay shared with the main sliders.
+  const wallUniforms = makeUniforms();
+  for (const name of ['uBrush', 'uBrushScale', 'uShadowEdge', 'uHighlightEdge']) wallUniforms[name] = surface.uniforms[name];
+  wallUniforms.uEdgeBreakup.value = 0.35;
+  wallUniforms.uEdgeSoft.value = 0.14;
+  wallUniforms.uShadowTint.value = new Color(0xc2bdd6);
+  wallUniforms.uSpotBlack.value = -2;
+  wallUniforms.uFeather.value = 0.1;
+  wallUniforms.uHighlight.value = 0.1;
+  wallUniforms.uRimStrength.value = 0;
+  wallUniforms.uValue.value = 0.84;
+  wallUniforms.uSaturation.value = 0.9;
+  const wall = createSurfaceMaterial({ name: 'HadesWall', fragmentShader, uniforms: wallUniforms });
+  const w = wall.uniforms;
   const outline = createOutlineMaterial({ color: 0x0c090f, thickness: 3, wobble: 0.25, lightWeight: 1.4 });
   const post = createPostMaterial({
     name: 'HadesInk',
@@ -181,6 +200,7 @@ export function createHadesStyle() {
     background: new Color(0x1f3b33),
     surface,
     ground,
+    wall,
     outline,
     post,
     animateOnTwos: false,
@@ -200,6 +220,11 @@ export function createHadesStyle() {
       { label: 'Saturation', target: u.uSaturation, key: 'value', min: 0, max: 2, step: 0.01 },
       { label: 'Floor brightness', target: g.uValue, key: 'value', min: 0.2, max: 1.2, step: 0.01 },
       { label: 'Floor saturation', target: g.uSaturation, key: 'value', min: 0, max: 1.5, step: 0.01 },
+      { label: 'Wall brightness', target: w.uValue, key: 'value', min: 0.4, max: 1.2, step: 0.01 },
+      { label: 'Wall shadow tint', target: w.uShadowTint, type: 'color' },
+      { label: 'Wall texture', target: w.uEdgeBreakup, key: 'value', min: 0, max: 1.2, step: 0.01 },
+      { label: 'Wall edge softness', target: w.uEdgeSoft, key: 'value', min: 0, max: 0.5, step: 0.01 },
+      { label: 'Wall ink strokes', target: w.uFeather, key: 'value', min: 0, max: 1, step: 0.01 },
       { label: 'Contour px', target: o.uThickness, key: 'value', min: 0, max: 8, step: 0.1 },
       { label: 'Contour shadow weight', target: o.uLightWeight, key: 'value', min: 0, max: 3, step: 0.05 },
       { label: 'Contour wobble', target: o.uWobble, key: 'value', min: 0, max: 1, step: 0.01 },
@@ -212,6 +237,7 @@ export function createHadesStyle() {
       brushTex.dispose();
       surface.dispose();
       ground.dispose();
+      wall.dispose();
       outline.dispose();
       post.dispose();
     },
