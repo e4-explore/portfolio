@@ -35,6 +35,26 @@ export const CAMERA = {
   TAP_DRAG_THRESHOLD_PX: 12, // fingers wobble more than mice
   NEAR: 0.1,
   FAR: 200,
+  // Orbit + tilt. Pitch is clamped so the camera never goes under the ground or straight down.
+  PITCH_MIN_DEG: 8,
+  PITCH_MAX_DEG: 80,
+  ROTATE_DRAG_DEG_PER_PX: 0.4, // right-drag / alt-drag: horizontal = orbit
+  TILT_DRAG_DEG_PER_PX: 0.25, // ...vertical = tilt
+  ROTATE_KEY_DEG_PER_S: 100, // Q/E held
+  TILT_KEY_DEG_PER_S: 45, // Z/X held
+  KEY_NUDGE_DEG: 3, // a single tap of Q/E/Z/X
+  ROTATE_STEP_DEG: 45, // ⟲ ⟳ buttons
+  FLY_SECONDS: 1.1, // eased camera moves
+  FLY_OUT_SECONDS: 2.2, // behind the character → overhead
+  // Behind the character: low, close, following. BEHIND_CLIP world units in front of the
+  // character stay drawn; everything nearer the camera is clipped away.
+  BEHIND_PITCH_DEG: 18,
+  BEHIND_ZOOM: 3,
+  BEHIND_CLIP: 7, // ≥ (view half-height / zoom) / sin(pitch), so the floor in front stays drawn
+  FOLLOW_RATE: 3, // 1/s damping toward the character's back
+  // Opening shot: start behind the character, then pull out to the overhead view.
+  INTRO_FLYOUT: true,
+  INTRO_HOLD_SECONDS: 0.8,
 };
 
 export const PLAYER = {
@@ -57,6 +77,7 @@ export const PLAYER = {
   MODEL: {
     URL: 'assets/models/character.glb', // under public/, resolved against Vite's BASE_URL
     HEIGHT_TILES: 1.3,
+    OUTFIT: 'suit', // outfit worn at start ('suit' | 'casual' | null); O cycles them
     HEIGHT_M: 1.88, // authored height in model units (6'2\" with the current hair); scale is based on this, not the bounding box
     IDLE_CLIP: 'Idle',
     WALK_CLIP: 'Walk',

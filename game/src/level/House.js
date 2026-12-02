@@ -335,11 +335,14 @@ export class House {
     this.walls.push({ wall, mesh, k: 1 });
   }
 
-  /** @param {import('three').Vector3} playerPos world units */
-  update(dt, playerPos) {
+  /**
+   * @param {import('three').Vector3} playerPos world units
+   * @param {{dx:number, dz:number, slope:number}} view direction toward the camera (plan axes) and its rise per foot
+   */
+  update(dt, playerPos, view = DEFAULT_VIEW) {
     const p = worldToFt(playerPos.x, playerPos.z, HOUSE);
     const inside = INSIDE.some((r) => inRect(r, p.x, p.z));
-    const cutaway = inside || hiddenBehindHouse(p);
+    const cutaway = inside || hiddenBehindHouse(p, view);
     if (cutaway !== this.inside) {
       this.inside = cutaway;
       this.roof.visible = !cutaway;
@@ -347,9 +350,11 @@ export class House {
       EventBus.emit(Events.PLAYER_INSIDE_CHANGED, { inside, cutaway });
     }
     for (const w of this.walls) {
-      // The camera looks from +x/+z, so walls at or beyond the character on either axis
-      // stand between it and the camera.
-      const between = w.wall.axis === 'x' ? w.wall.at >= p.z - 0.3 : w.wall.at >= p.x - 0.3;
+      // A wall stands between the character and the camera when it's on the camera's side of
+      // the character along the wall's normal. Walls the camera looks along stay up.
+      const n = w.wall.axis === 'x' ? view.dz : view.dx;
+      const rel = w.wall.axis === 'x' ? w.wall.at - p.z : w.wall.at - p.x;
+      const between = Math.abs(n) > 0.2 && rel * Math.sign(n) >= -0.3;
       const target = cutaway && between ? 0 : 1;
       w.k = Math.abs(w.k - target) < 0.002 ? target : MathUtils.damp(w.k, target, HOUSE.CUT_SPEED, dt);
       w.mesh.scale.y = Math.max(w.k, 0.001);
@@ -366,15 +371,16 @@ function inRect([x0, x1, z0, z1], x, z) {
   return x >= x0 && x <= x1 && z >= z0 && z <= z1;
 }
 
+const DEFAULT_VIEW = { dx: Math.SQRT1_2, dz: Math.SQRT1_2, slope: 0.5 }; // the classic 2:1 view
+
 // Outdoors but behind the house from the camera's point of view: march from the character
-// toward the camera (+x,+z in plan; the 2:1 view rises 1 ft per 2 ft of ground) and see
-// whether the building is taller than the sight line before it clears the roof.
-function hiddenBehindHouse(p) {
-  const step = Math.SQRT1_2;
+// toward the camera and see whether the building is taller than the sight line before it
+// clears the roof.
+function hiddenBehindHouse(p, view) {
   for (let t = 1; t <= 34; t++) {
-    const x = p.x + t * step;
-    const z = p.z + t * step;
-    const eye = 3 + t * 0.5; // sight line from mid-body
+    const x = p.x + t * view.dx;
+    const z = p.z + t * view.dz;
+    const eye = 3 + t * view.slope; // sight line from mid-body
     if (eye > 16.5) return false; // above the main ridge
     if (INSIDE.some((r) => inRect(r, x, z))) return true;
   }

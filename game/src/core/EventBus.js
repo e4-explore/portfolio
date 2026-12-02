@@ -41,6 +41,9 @@ export const Events = {
   STYLE_CHANGED: 'style:changed', // { id }
   STYLE_REQUEST: 'style:request', // { id }
   CAMERA_RECENTER: 'camera:recenter',
+  CAMERA_BEHIND_TOGGLE: 'camera:behind-toggle', // swing behind the character / back out
+  CAMERA_RESET_VIEW: 'camera:reset-view', // back to the classic 2:1 angle
+  CAMERA_ROTATE_STEP: 'camera:rotate-step', // { sign: ±1 }
   ANIM_PANEL_TOGGLE: 'ui:anim-panel-toggle',
   PLAYER_PART_TOGGLE: 'player:part-toggle', // { part: 'hair' | 'beard' }
   PLAYER_MODEL: 'player:model', // { status: 'loading' | 'ready' | 'fallback', detail? }
