@@ -886,12 +886,12 @@ export const projects: ProjectDetails[] = [
     sections: [],
   },
   {
-    slug: "house-in-3d",
+    slug: "simgrove",
     projectType: "vibe",
-    title: "house in 3D",
-    subtitle: "A walkable model of a real ranch house",
+    title: "SimGrove",
+    subtitle: "My actual house, Sims-style. Plumbob sold separately.",
     description:
-      "An isometric Three.js game built around a real house: click to walk room to room, orbit the camera, swap render styles.",
+      "Sul sul. My real ranch house rebuilt as a walkable little world: click to wander room to room, walls drop away as you go in, five render styles.",
     tags: ["AI Experiment", "Claude Code", "Three.js"],
     thumbnail: "/projects/house-in-3d/thumbnail.jpg",
     heroImage: "/projects/house-in-3d/thumbnail.jpg",
