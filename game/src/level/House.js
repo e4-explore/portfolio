@@ -1,10 +1,10 @@
-import { BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, MathUtils, Mesh } from 'three';
+import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Group, MathUtils, Mesh } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HOUSE } from '../core/Constants.js';
 import { EventBus, Events } from '../core/EventBus.js';
 import { GameState } from '../core/GameState.js';
 import { paint, worldToFt } from './geometry.js';
-import { COLORS, DOOR_HEAD_FT, FLOORS, INSIDE, POSTS, ROOFS, WALLS } from './HouseData.js';
+import { BUILTINS, COLORS, DOOR_HEAD_FT, FLOORS, INSIDE, ROOFS, STAIR, WALLS } from './HouseData.js';
 
 const T = HOUSE.WALL_THICKNESS_FT;
 const CUT = HOUSE.CUT_HEIGHT_FT;
@@ -19,6 +19,26 @@ function box(x0, x1, y0, y1, z0, z1, color) {
   const g = new BoxGeometry((xb - xa) * S, (y1 - y0) * S, (zb - za) * S);
   g.translate(X((xa + xb) / 2), ((y0 + y1) / 2) * S, Z((za + zb) / 2));
   return paint(g, color);
+}
+
+/** Oriented box (angle in degrees from +x toward +z), plan feet → painted world geometry. */
+function obox({ cx, cz, len, wid, y0, y1, angle, color }) {
+  const g = new BoxGeometry(len * S, (y1 - y0) * S, wid * S);
+  g.rotateY(-MathUtils.degToRad(angle));
+  g.translate(X(cx), ((y0 + y1) / 2) * S, Z(cz));
+  return paint(g, color);
+}
+
+/** A box split at the cut line: the part below goes to `lower`, the part above to `upper`. */
+function splitBox(x0, x1, y0, y1, z0, z1, c, lower, upper) {
+  if (y0 < CUT) lower.push(box(x0, x1, y0, Math.min(y1, CUT), z0, z1, c));
+  if (y1 > CUT) upper.push(box(x0, x1, Math.max(y0, CUT) - CUT, y1 - CUT, z0, z1, c));
+}
+
+const _ca = new Color();
+const _cb = new Color();
+function mix(a, b, t) {
+  return _ca.set(a).lerp(_cb.set(b), t).getHex();
 }
 
 /**
@@ -44,8 +64,20 @@ export class House {
 
   build() {
     const lower = [];
-    for (const wall of WALLS) this.#buildWall(wall, lower);
-    for (const [x, z] of POSTS) lower.push(box(x - 0.3, x + 0.3, 0.12, 8, z - 0.3, z + 0.3, COLORS.post));
+    const attached = new Map(); // wall name → built-in pieces above the cut line that sink with it
+    for (const b of BUILTINS) {
+      if (b.obox) {
+        lower.push(obox(b.obox));
+        continue;
+      }
+      const [x0, x1, z0, z1, y0, y1, c] = b.box;
+      if (b.wall) {
+        if (!attached.has(b.wall)) attached.set(b.wall, []);
+        splitBox(x0, x1, y0, y1, z0, z1, c, lower, attached.get(b.wall));
+      } else lower.push(box(x0, x1, y0, y1, z0, z1, c));
+    }
+    this.#buildStair(lower);
+    for (const wall of WALLS) this.#buildWall(wall, lower, attached.get(wall.name) ?? []);
     this.#mesh('house-walls-lower', lower, { outline: true });
 
     this.#mesh(
@@ -56,8 +88,12 @@ export class House {
 
     this.roof = this.#mesh('house-roof', ROOFS.map((r) => roofGeometry(r)), { outline: true });
 
-    for (const wall of WALLS) this.nav.blockWall(wall, T / 2);
-    for (const [x, z] of POSTS) this.nav.blockCircle(x, z, 0.3);
+    for (const wall of WALLS) this.nav.blockWall(wall, (wall.t ?? T) / 2);
+    for (const b of BUILTINS) {
+      if (Array.isArray(b.block)) this.nav.blockRect(...b.block);
+      else if (b.block && b.box) this.nav.blockRect(b.box[0], b.box[1], b.box[2], b.box[3]);
+    }
+    this.nav.blockRect(...STAIR.rect); // no basement yet: the stairwell is not walkable
     this.scene.add(this.root);
   }
 
@@ -72,46 +108,105 @@ export class House {
     return mesh;
   }
 
-  #buildWall(wall, lower) {
-    const upper = [];
-    const { axis, at, h, color, out } = wall;
-    const lo = Math.min(wall.from, wall.to) - T / 2; // overlap half a thickness: closed corners
-    const hi = Math.max(wall.from, wall.to) + T / 2;
+  /**
+   * The stairwell for now: treads at floor level, shading darker down the run so it reads
+   * as stairs going down. (The lawn tiles sit right under the floor; the real drop comes
+   * with the basement level.)
+   */
+  #buildStair(lower) {
+    const [x0, x1, z0, z1] = STAIR.rect;
+    const n = STAIR.treads;
+    const step = (z1 - z0) / n;
+    for (let i = 0; i < n; i++) {
+      const za = z0 + i * step;
+      const shade = mix(COLORS.lvp, COLORS.stairDark, Math.min(1, (i + 1) / (n * 0.8)));
+      lower.push(box(x0, x1, -0.4, 0.14 - i * 0.01, za, za + step, shade));
+      lower.push(box(x0, x1, -0.4, 0.145 - i * 0.01, za, za + 0.08, mix(COLORS.trim, COLORS.stairDark, i / n)));
+    }
+  }
+
+  #buildWall(wall, lower, attachedUpper) {
+    const upper = [...attachedUpper];
+    const { axis, at, h, out } = wall;
+    const t = wall.t ?? T;
+    const [cNeg, cPos] = wall.colors;
+    const lo = Math.min(wall.from, wall.to) - t / 2; // overlap half a thickness: closed corners
+    const hi = Math.max(wall.from, wall.to) + t / 2;
     // A piece of this wall: `along` range, height range, and offset across the wall line.
     // Split at the cut line: below → the static merged mesh, above → this wall's own mesh.
     const piece = (s0, s1, y0, y1, d0, d1, c) => {
-      const make = (ya, yb, yOff) => {
-        const [x0, x1, z0, z1] = axis === 'x' ? [s0, s1, at + d0, at + d1] : [at + d0, at + d1, s0, s1];
-        return box(x0, x1, ya - yOff, yb - yOff, z0, z1, c);
-      };
-      if (y0 < CUT) lower.push(make(y0, Math.min(y1, CUT), 0));
-      if (y1 > CUT) upper.push(make(Math.max(y0, CUT), y1, CUT));
+      if (s1 <= s0 || y1 <= y0) return;
+      const [x0, x1, z0, z1] = axis === 'x' ? [s0, s1, at + d0, at + d1] : [at + d0, at + d1, s0, s1];
+      splitBox(x0, x1, y0, y1, z0, z1, c, lower, upper);
+    };
+    // Two half-thickness slabs so each face carries its own room's finish.
+    const slab = (s0, s1, y0, y1) => {
+      piece(s0, s1, y0, y1, -t / 2, 0, cNeg);
+      piece(s0, s1, y0, y1, 0, t / 2, cPos);
     };
 
-    // Solid runs between door openings, plus a header over each door.
-    const doors = [...(wall.doors ?? [])].sort((a, b) => a[0] - b[0]);
+    // Solid runs between openings; above and below each opening where it doesn't reach.
+    const cuts = [
+      ...(wall.doors ?? []).map(([a, b]) => ({ a, b, y0: 0, y1: DOOR_HEAD_FT })),
+      ...(wall.windows ?? []).map(([a, b, sill, head]) => ({ a, b, y0: sill, y1: head })),
+      ...(wall.holes ?? []).map(([a, b, sill, head]) => ({ a, b, y0: sill, y1: head })),
+    ].sort((p, q) => p.a - q.a);
     let s = lo;
-    for (const [d0, d1] of doors) {
-      piece(s, d0, 0, h, -T / 2, T / 2, color);
-      piece(d0, d1, DOOR_HEAD_FT, h, -T / 2, T / 2, color);
-      s = d1;
+    for (const c of cuts) {
+      slab(s, c.a, 0, h);
+      slab(c.a, c.b, 0, c.y0);
+      slab(c.a, c.b, c.y1, h);
+      s = c.b;
     }
-    piece(s, hi, 0, h, -T / 2, T / 2, color);
+    slab(s, hi, 0, h);
 
-    // Windows and the garage door are drawn proud of the outside face only.
-    if (out) {
-      const face = (d) => out * (T / 2 + d);
-      for (const [a, b, sill, head] of wall.windows ?? []) {
-        piece(a - 0.3, b + 0.3, sill - 0.3, head + 0.3, face(0), face(0.08), COLORS.trim);
-        piece(a, b, sill, head, face(0), face(0.12), COLORS.glass);
-        for (let m = a + 3; m < b - 1; m += 3) piece(m - 0.12, m + 0.12, sill, head, face(0), face(0.16), COLORS.trim);
+    const trim = COLORS.trim;
+    const w0 = -t / 2 - 0.06;
+    const w1 = t / 2 + 0.06;
+    // Windows: glass in the middle of the wall, a trim frame on both faces, mullions.
+    for (const [a, b, sill, head, cols = 1, rows = 1] of wall.windows ?? []) {
+      piece(a, b, sill, head, -0.04, 0.04, COLORS.glass);
+      piece(a - 0.2, b + 0.2, sill - 0.2, sill, w0, w1, trim);
+      piece(a - 0.2, b + 0.2, head, head + 0.2, w0, w1, trim);
+      piece(a - 0.2, a, sill, head, w0, w1, trim);
+      piece(b, b + 0.2, sill, head, w0, w1, trim);
+      for (let i = 1; i < cols; i++) {
+        const m = a + (i * (b - a)) / cols;
+        piece(m - 0.06, m + 0.06, sill, head, -0.09, 0.09, trim);
       }
-      if (wall.garageDoor) {
-        const [a, b, y0, y1] = wall.garageDoor;
-        piece(a - 0.3, b + 0.3, y0, y1 + 0.3, face(0), face(0.08), COLORS.trim);
-        piece(a, b, y0, y1, face(0), face(0.12), COLORS.garageDoor);
-        for (let y = y0 + 1.4; y < y1 - 0.2; y += 1.4) piece(a, b, y - 0.06, y + 0.06, face(0), face(0.16), COLORS.concrete);
+      for (let j = 1; j < rows; j++) {
+        const y = sill + (j * (head - sill)) / rows;
+        piece(a, b, y - 0.06, y + 0.06, -0.09, 0.09, trim);
       }
+    }
+    // Open holes (pass-through, screens): a trimmed ledge and head.
+    for (const [a, b, sill, head] of wall.holes ?? []) {
+      piece(a - 0.15, b + 0.15, sill - 0.12, sill + 0.04, w0 - 0.1, w1 + 0.1, trim);
+      if (head < h) piece(a - 0.15, b + 0.15, head, head + 0.15, w0, w1, trim);
+    }
+    // Door casings, where the wall is taller than the door.
+    if (h > DOOR_HEAD_FT) {
+      for (const [a, b] of wall.doors ?? []) {
+        piece(a - 0.2, a, 0, DOOR_HEAD_FT + 0.2, w0, w1, trim);
+        piece(b, b + 0.2, 0, DOOR_HEAD_FT + 0.2, w0, w1, trim);
+        piece(a - 0.2, b + 0.2, DOOR_HEAD_FT, DOOR_HEAD_FT + 0.2, w0, w1, trim);
+      }
+    }
+    // Closed doors drawn on one face (closet doors).
+    for (const [a, b, y0, y1, side, color] of wall.insets ?? []) {
+      const [d0, d1] = side < 0 ? [-t / 2 - 0.05, -t / 2] : [t / 2, t / 2 + 0.05];
+      piece(a, b, Math.max(y0, 0.15), y1, d0, d1, color);
+      const [e0, e1] = side < 0 ? [-t / 2 - 0.08, -t / 2] : [t / 2, t / 2 + 0.08];
+      piece(a - 0.15, b + 0.15, y1, y1 + 0.15, e0, e1, trim);
+    }
+    // The garage door, proud of the outside face.
+    if (out && wall.garageDoor) {
+      const face = (d) => out * (t / 2 + d);
+      const [a, b, y0, y1] = wall.garageDoor;
+      const f0 = (d0, d1) => [Math.min(face(d0), face(d1)), Math.max(face(d0), face(d1))];
+      piece(a - 0.3, b + 0.3, y0, y1 + 0.3, ...f0(0, 0.08), trim);
+      piece(a, b, y0, y1, ...f0(0, 0.12), COLORS.garageDoor);
+      for (let y = y0 + 1.4; y < y1 - 0.2; y += 1.4) piece(a, b, y - 0.06, y + 0.06, ...f0(0, 0.16), COLORS.concrete);
     }
 
     const holder = new Group();

@@ -1,0 +1,671 @@
+<title>Ranch House Build Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: drafting-table sheet. Plan drawing on the left, room schedule card on the right, phases and open questions below. */
+:root {
+  --paper: #f3f2ee;
+  --sheet: #fbfaf7;
+  --ink: #1f2a36;
+  --ink-2: #56606b;
+  --rule: #d6d3cb;
+  --accent: #2c5d8a;
+  --glass: #9cc3e0;
+  --wall: #26313d;
+  --f-lvp: #ddd2bf;
+  --f-lvp-line: #c6b89f;
+  --f-lvpdark: #bfb4a4;
+  --f-tile: #ece3cf;
+  --f-tile-line: #d5c7a8;
+  --f-hard: #d9a982;
+  --f-hard-line: #bf875c;
+  --f-conc: #d3d1cc;
+  --f-conc-dot: #b5b2ab;
+  --f-sealed: #c4c8cc;
+  --f-deck: #c79a6e;
+  --f-carpet: #e2dbe4;
+  --ok: #3f7d4e;
+  --warn: #b07a1c;
+  --bad: #b2473b;
+  --ok-bg: #dcebdc;
+  --warn-bg: #f3e5c6;
+  --bad-bg: #f3d9d4;
+  --sel: #e0a23a;
+  --cf: #2c5d8a;
+  --cf-bg: #d6e4f1;
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #161b21; --sheet: #1d242c; --ink: #e6e9ec; --ink-2: #a2abb5; --rule: #34404c; --accent: #7fb2df;
+  --glass: #4f7fa3; --wall: #e6e9ec;
+  --f-lvp: #4d463b; --f-lvp-line: #5c5446; --f-lvpdark: #433d36; --f-tile: #534d40; --f-tile-line: #625a4a;
+  --f-hard: #6a4a33; --f-hard-line: #7d573c; --f-conc: #3d4044; --f-conc-dot: #4c5055; --f-sealed: #3a4148;
+  --f-deck: #5e4630; --f-carpet: #4a4450;
+  --ok: #8fcf9d; --warn: #e6bb63; --bad: #ec8f83; --ok-bg: #22382a; --warn-bg: #3d3220; --bad-bg: #42261f; --sel: #f0b24a;
+  --cf: #9cc6ec; --cf-bg: #1f3346;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --paper: #161b21; --sheet: #1d242c; --ink: #e6e9ec; --ink-2: #a2abb5; --rule: #34404c; --accent: #7fb2df;
+  --glass: #4f7fa3; --wall: #e6e9ec;
+  --f-lvp: #4d463b; --f-lvp-line: #5c5446; --f-lvpdark: #433d36; --f-tile: #534d40; --f-tile-line: #625a4a;
+  --f-hard: #6a4a33; --f-hard-line: #7d573c; --f-conc: #3d4044; --f-conc-dot: #4c5055; --f-sealed: #3a4148;
+  --f-deck: #5e4630; --f-carpet: #4a4450;
+  --ok: #8fcf9d; --warn: #e6bb63; --bad: #ec8f83; --ok-bg: #22382a; --warn-bg: #3d3220; --bad-bg: #42261f; --sel: #f0b24a;
+  --cf: #9cc6ec; --cf-bg: #1f3346;
+  color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(26px, 4vw, 38px); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: 21px; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 16px; font-weight: 700; }
+p { margin: 0; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.lede { max-width: 68ch; color: var(--ink-2); }
+
+header.top { display: grid; gap: 10px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 18px; font-family: var(--font-mono); font-size: 13px; color: var(--ink-2); }
+.facts b { color: var(--ink); font-weight: 500; }
+
+.sheet { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; }
+.planGrid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+@media (max-width: 860px) { .planGrid { grid-template-columns: minmax(0, 1fr); } }
+.drawing { padding: 14px; border-right: 1px solid var(--rule); min-width: 0; display: grid; gap: 10px; align-content: start; }
+@media (max-width: 860px) { .drawing { border-right: 0; border-bottom: 1px solid var(--rule); } }
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 5px; overflow: hidden; }
+.seg button { font: 500 13px var(--font-body); background: transparent; color: var(--ink-2); border: 0; padding: 7px 12px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--rule); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
+.seg button:focus-visible, .roomBtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.svgBox { width: 100%; overflow-x: auto; }
+svg.plan { display: block; width: 100%; height: auto; max-height: 920px; }
+svg.plan .room { cursor: pointer; }
+svg.plan .room:hover .fill { filter: brightness(0.96); }
+svg.plan .room.sel .outline { stroke: var(--sel); stroke-width: 0.45; }
+svg.plan text { fill: var(--ink); font-family: var(--font-body); pointer-events: none; }
+svg.plan .dim { fill: var(--ink-2); font-family: var(--font-mono); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 14px; border: 1px solid var(--rule); border-radius: 2px; display: inline-block; flex: none; }
+
+.detail { padding: 18px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.detail dl { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px 12px; margin: 0; }
+.detail dt { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); padding-top: 2px; }
+.detail dd { margin: 0; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.04em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; }
+.chip.confirmed { background: var(--cf-bg); color: var(--cf); }
+.changes { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.chip.seen { background: var(--ok-bg); color: var(--ok); }
+.chip.inferred { background: var(--warn-bg); color: var(--warn); }
+.chip.guess { background: var(--bad-bg); color: var(--bad); }
+.roomList { display: flex; flex-wrap: wrap; gap: 6px; }
+.roomBtn { font: 500 12.5px var(--font-body); background: transparent; color: var(--ink); border: 1px solid var(--rule); border-radius: 4px; padding: 4px 8px; cursor: pointer; }
+.roomBtn[aria-pressed="true"] { border-color: var(--sel); background: color-mix(in srgb, var(--sel) 18%, transparent); }
+.divider { height: 1px; background: var(--rule); }
+
+.tableBox { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); font-weight: 500; white-space: nowrap; }
+td.mono { white-space: nowrap; }
+section.block { display: grid; gap: 14px; }
+.sheetPad { padding: 18px; display: grid; gap: 14px; }
+
+.phases { display: grid; gap: 0; counter-reset: ph; }
+.phase { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; padding: 16px 18px; border-top: 1px solid var(--rule); }
+.phase:first-child { border-top: 0; }
+.phase .n { font-family: var(--font-mono); font-size: 22px; font-weight: 500; color: var(--accent); line-height: 1.1; }
+.phase ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; color: var(--ink-2); }
+.phase .files { margin-top: 8px; font-family: var(--font-mono); font-size: 12px; color: var(--ink-2); }
+
+.qs { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.qs li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; padding: 12px 18px; border-top: 1px solid var(--rule); }
+.qs li:first-child { border-top: 0; }
+.qs .q { font-weight: 600; }
+.qs .why { color: var(--ink-2); font-size: 13.5px; }
+.qs .k { font-family: var(--font-mono); color: var(--ink-2); }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
+@media (max-width: 860px) { .two { grid-template-columns: minmax(0, 1fr); } }
+.evid { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.evid li { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px; font-size: 13.5px; }
+.evid li span:first-child { font-family: var(--font-mono); font-size: 12px; color: var(--ink-2); padding-top: 1px; }
+@media (prefers-reduced-motion: no-preference) { svg.plan .fill { transition: filter .15s; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">House model · plan before building · revision 17</div>
+    <h1>Ranch house: rooms, walls and openings</h1>
+    <p class="lede">The 3D model already has the right outer shell from the assessor sketch. Everything inside it was placeholder. This sheet lays out the interior worked out from the 20-page broker report and its photos, now corrected with your notes: 3 bedrooms, 2 baths (one in the master), the open living, dining and kitchen, the office and screened porch, and the finished basement. Each room carries its floor, wall finish and how sure the call is. Click a room to see it.</p>
+    <div class="facts">
+      <span><b>1,710</b> sq ft main floor (sketch)</span>
+      <span><b>1,925</b> sq ft living area (report)</span>
+      <span><b>906</b> sq ft basement, <b>589</b> finished</span>
+      <span><b>3</b> bed · <b>2</b> bath</span>
+      <span>2-car garage · office · screened porch · deck · fireplace</span>
+    </div>
+  </header>
+
+  <section class="block">
+    <h2>Changed from your notes</h2>
+    <div class="sheet sheetPad"><ul class="changes" id="changes"></ul></div>
+  </section>
+
+  <div class="sheet planGrid">
+    <div class="drawing">
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="Floor">
+          <button type="button" id="lvMain" aria-pressed="true">Main floor</button>
+          <button type="button" id="lvBase" aria-pressed="false">Basement</button>
+        </div>
+        <div class="seg" role="group" aria-label="Colour rooms by">
+          <button type="button" id="cmFloor" aria-pressed="true">Floor type</button>
+          <button type="button" id="cmConf" aria-pressed="false">Confidence</button>
+        </div>
+      </div>
+      <div class="svgBox"><svg class="plan" id="plan" role="img" aria-label="Floor plan"></svg></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <aside class="detail" id="detail" aria-live="polite"></aside>
+  </div>
+
+  <section class="block">
+    <h2>Windows and doors</h2>
+    <p class="lede">Every opening on the selected floor, in feet along its wall. The plan's origin is the back-left corner of the house; x runs toward the garage end, z runs toward the street.</p>
+    <div class="sheet tableBox"><table id="openTable"></table></div>
+  </section>
+
+  <section class="block">
+    <h2>Room schedule</h2>
+    <div class="sheet tableBox"><table id="roomTable"></table></div>
+  </section>
+
+  <section class="block">
+    <h2>How we build it</h2>
+    <p class="lede">Six steps, in order. Each one is checked in the game's browser preview before the next starts. Nothing here changes the outer shell; that already matches the sketch.</p>
+    <div class="sheet phases" id="phases"></div>
+  </section>
+
+  <div class="two">
+    <section class="block">
+      <h2>Confirm before building</h2>
+      <p class="lede">The photos show finishes well but not where rooms sit. These answers move walls, so they come first.</p>
+      <ol class="sheet qs" id="questions"></ol>
+    </section>
+    <section class="block">
+      <h2>What the report gave us</h2>
+      <div class="sheet sheetPad"><ul class="evid" id="evidence"></ul></div>
+    </section>
+  </div>
+</div>
+
+<script>
+/* ---------- Data: plan feet. x: back-left corner → garage end. z: back wall (0) → street (+). ---------- */
+const FLOORS = {
+  lvp:      { name: 'Light gray-oak LVP', fill: 'url(#p-lvp)', sw: '--f-lvp' },
+  lvpdark:  { name: 'Gray-brown plank (office)', fill: 'url(#p-lvpdark)', sw: '--f-lvpdark' },
+  tile:     { name: 'Beige 12" ceramic tile', fill: 'url(#p-tile)', sw: '--f-tile' },
+  hardwood: { name: 'Reddish wood floor', fill: 'url(#p-hard)', sw: '--f-hard' },
+  concrete: { name: 'Bare concrete', fill: 'url(#p-conc)', sw: '--f-conc' },
+  sealed:   { name: 'Sealed gray concrete', fill: 'var(--f-sealed)', sw: '--f-sealed' },
+  deck:     { name: 'Wood deck boards', fill: 'url(#p-deck)', sw: '--f-deck' },
+};
+const CONF = {
+  confirmed: { label: 'Confirmed by you', color: '--cf-bg' },
+  seen: { label: 'Seen in photo', color: '--ok-bg' },
+  inferred: { label: 'Inferred', color: '--warn-bg' },
+  guess: { label: 'Guess', color: '--bad-bg' },
+};
+
+const ROOMS = [
+  // ---- Main floor, west wing: bedrooms ----
+  { id: 'master', lv: 'main', name: 'Master bedroom', r: [[0,16,0,15]], floor: 'lvp',
+    walls: 'White, navy accent wall behind the bed. Built-in open shelving beside the closet.', ceiling: 'Textured, ceiling fan with light',
+    conf: 'confirmed', ev: 'You confirmed: back-left, closets inside the room, and it is the bedroom photo with the navy wall.',
+    note: 'Back-left corner, 16×15 ft of clear floor. Closet doors on the front wall, flush with the door to the hall; the closets sit behind that wall. Door to the master bath.' },
+  { id: 'mclosets', lv: 'main', name: 'Master closets', r: [[0,12,15,17.5]], floor: 'lvp', walls: 'White, bifold doors', ceiling: 'Flat',
+    conf: 'confirmed', ev: 'You confirmed the closet doors sit flush with the master door, so the closets reach into bedroom 2\'s space.', note: 'Doors open into the master on the same wall line as the master bedroom door. The closets themselves take a 2.5 ft strip from the back of bedroom 2. Door widths are guesses.' },
+  { id: 'mbath', lv: 'main', name: 'Master bath', r: [[16,25,0,7]], floor: 'tile',
+    walls: 'Brown walls, shower only behind a short half wall. Dark wood vanity, granite top, framed mirror, beige tile floor.', ceiling: 'Flat, vanity light bar',
+    conf: 'confirmed', ev: 'You confirmed: the bathroom photo with brown walls and a shower only is the master bath; it sits against the living room wall and opens into the master.',
+    note: 'Back corner against the living room, 9×7 ft. Door from the master bedroom only. Small high window on the back wall (guess).' },
+  { id: 'mainbath', lv: 'main', name: 'Main bath', r: [[16,25,7,15]], floor: 'tile',
+    walls: 'White; tub with shower curtain, dark wood vanity, granite top, gold-framed mirror, beige tile floor.', ceiling: 'Flat, vanity light bar',
+    conf: 'confirmed', ev: 'You confirmed the spot. The tub bathroom photo is this one, since the shower-only photo is the master bath.',
+    note: 'Opens off the hall. 9×8 ft, room for a tub. The split between the two baths is a first cut.' },
+  { id: 'bed2', lv: 'main', name: 'Bedroom 2', r: [[0,12,17.5,30]], floor: 'lvp',
+    walls: 'White walls, white six-panel door with a closet by the door.', ceiling: 'Textured, ceiling fan with light',
+    conf: 'confirmed', ev: 'You confirmed: bedroom 2 is the desk and guitar room.',
+    note: 'Front-left corner, 12×12.5 ft now the master closets take its back strip. Door at the end of the hall. Windows on the front and side walls.' },
+  { id: 'bed3', lv: 'main', name: 'Bedroom 3', r: [[12,25,21,30]], floor: 'hardwood',
+    walls: 'White, white bifold closet doors, curtained window.', ceiling: 'Textured, dark ceiling fan with light',
+    conf: 'confirmed', ev: 'You confirmed: bedroom 3 is the room with the bed covered in stuff, and it has the reddish wood floor.',
+    note: 'Front, left of the front door. Door set back in a small alcove at the end of the hall, around the corner from the closets, beside bedroom 2\'s door. The two hall closets take a strip along its hall side, so the room is 13×9 ft.' },
+  { id: 'hcloset', lv: 'main', name: 'Hall closet', r: [[19.5,25,18.5,21]], floor: 'lvp', walls: 'White, two sliding panel doors (arched top panel)', ceiling: 'Flat',
+    conf: 'seen', ev: 'Your hall photo: long closet with two sliding doors, first thing on the left from the foyer.', note: 'Cuts into bedroom 3. Width and depth are guesses from the photo.' },
+  { id: 'scloset', lv: 'main', name: 'Storage closet', r: [[16.5,19.5,18.5,21]], floor: 'lvp', walls: 'White, single arched-panel door', ceiling: 'Flat',
+    conf: 'seen', ev: 'Your hall photo: single door right after the sliding closet, across from the main bath.', note: 'Also cuts into bedroom 3.' },
+  { id: 'hall', lv: 'main', name: 'Hall', r: [[12,25,15,18.5],[12,16.5,18.5,21]], floor: 'lvp',
+    walls: 'White, white two-panel arched doors, gray-brown plank floor.', ceiling: 'Textured, black cage pendant',
+    conf: 'confirmed', ev: 'You confirmed: the hall moves toward the garage and its width carries on across the house. Long narrow hallway photo.',
+    note: 'Runs from bedroom 2\'s door to the foyer, then carries on as the walkway. Width is a guess until measured.' },
+  { id: 'foyer', lv: 'main', name: 'Foyer', r: [[25,31,15,25]], floor: 'lvp',
+    walls: 'White. Capped half wall at the stair. Black front door with diamond-pattern glass sidelights.', ceiling: 'Textured',
+    conf: 'confirmed', ev: 'You confirmed: the foyer opens straight into the living room at its full width. Your living room photo: wide opening into the foyer, black door with diamond-glass sidelights, half wall at the stairs.',
+    note: 'Front door in the recessed entry. Wide opening between the foyer and the living room. Half wall along the stair on its garage side.' },
+  { id: 'stair', lv: 'main', name: 'Stairs down', r: [[31,34.5,18.5,29]], floor: 'lvp',
+    walls: 'Foyer side: capped white half wall with a wood handrail mounted inside. Nook side: white square spindles with a wood handrail. Short spindle railing across the far end, in front of the front window. Plank treads.', ceiling: '-',
+    conf: 'seen', ev: 'Your stair photo from the top: half wall and sidelight on the right, spindle railing and nook sofa on the left, railing and curtained window at the far end, a turn at the bottom.',
+    note: 'Top at the walkway, runs down toward the front window. About 10.5 ft long. At the bottom it turns toward the garage end.' },
+  { id: 'walk', lv: 'main', name: 'Walkway', r: [[31,44,15,18.5]], floor: 'lvp',
+    walls: 'Living room wall on one side, with an opening in it. Stair top and nook on the other.', ceiling: 'Textured',
+    conf: 'confirmed', ev: 'You confirmed: the hall\'s width carries on from the foyer to the kitchen.',
+    note: 'Same width as the hall. The living room wall runs along its back side as far as the garage door, with an opening in the middle.' },
+  { id: 'living', lv: 'main', name: 'Living room', r: [[25,44,0,15]], floor: 'lvp',
+    walls: 'White, charcoal accent wall behind the TV (the wall shared with the baths). Large grid window with a deep sill on the back wall. Wide pass-through to the walkway.', ceiling: 'Textured, dark ceiling fan with three glass shades',
+    conf: 'confirmed', ev: 'You confirmed the room, the wall along the walkway and its opening. Your photos: charcoal TV wall, 5×3 grid window on the back wall, wide pass-through with a ledge.',
+    note: 'Back of the house, 19×15 ft, against the two baths. Open to the foyer at its full width, open to the dining room past the end of its wall.' },
+  { id: 'dining', lv: 'main', name: 'Dining', r: [[44,58,0,18.5]], floor: 'lvp',
+    walls: 'White. Floor-to-ceiling white stacked-stone fireplace with a black firebox and raised stone hearth.', ceiling: 'Textured, ceiling fan with light',
+    conf: 'confirmed', ev: 'You confirmed the room. Your photo: French doors to the office, stone fireplace on the side wall around the corner from them.',
+    note: 'Back right. French doors into the office on the back wall, stone fireplace on the side wall. Reached from the kitchen through the gap past the peninsula.' },
+  { id: 'kitchen', lv: 'main', name: 'Kitchen', r: [[40,58,18.5,30]], floor: 'lvp',
+    walls: 'White cabinets: shaker lowers, louvered uppers to the ceiling. Black counters, glass-and-stone mosaic backsplash, corner range under a carved wood hood, stainless side-by-side fridge in a cabinet surround, double wall oven.', ceiling: 'Recessed cans, wood-beam pendant over the peninsula',
+    conf: 'confirmed', ev: 'You confirmed the peninsula sits right of the garage door, with its long side shortened for a walkway into the dining room. Kitchen photo: sink on the angled corner.',
+    note: 'Front right against the garage. Garage door on the left of the peninsula. 4 ft gap between the peninsula and the side counter into the dining room. Along the garage wall: counters, the fridge in its surround, the laundry alcove, then the garage door.' },
+  { id: 'mlaundry', lv: 'main', name: 'Laundry', r: [[41,43.5,27.5,30]], floor: 'lvp', walls: 'White, open alcove under a shared header with the garage door', ceiling: 'Flat',
+    conf: 'seen', ev: 'Your kitchen photo: stacked washer and dryer in an open alcove between the fridge surround and the garage door.', note: 'No door. Width and depth are estimates.' },
+  { id: 'nook', lv: 'main', name: 'Sitting nook', r: [[34.5,40,18.5,30]], floor: 'lvp',
+    walls: 'White, farmhouse chandelier.', ceiling: 'Textured',
+    conf: 'inferred', ev: 'You said the stairs go down toward the sitting nook. Chandelier photo: sofa under a window, stair railing beside it, garage door and fridge on the left.',
+    note: 'Beside the stairs, under the front window, open to the walkway and the kitchen.' },
+  // ---- Main floor, add-ons ----
+  { id: 'sun', lv: 'main', name: 'Office', r: [[42,58,-16,0]], floor: 'lvpdark',
+    walls: 'House-side wall is the old outside brick, painted white. Other walls white, windows on the back and far side.', ceiling: 'Vaulted, white beams, 3 skylights, palm-leaf ceiling fan',
+    conf: 'seen', ev: 'Your office photo: painted brick wall, vaulted beamed ceiling, sliding door to the deck. Report photo: skylights. You confirmed sliding doors to the screened porch.',
+    note: 'The 16×16 enclosed porch on the sketch. Sliding door to the deck on the side wall, sliding doors to the screened porch at the back.' },
+  { id: 'screen', lv: 'main', name: 'Screened porch', r: [[42,58,-28,-16]], floor: 'sealed',
+    walls: 'Screens between white posts, tan siding knee wall.', ceiling: 'Open gable, ceiling fan',
+    conf: 'seen', ev: 'Rear photo of the house and the screened porch photo with glass doors back into the office.',
+    note: 'The 16×12 open porch on the sketch, now screened in.' },
+  { id: 'deck', lv: 'main', name: 'Deck', r: [[36,42,-13,-5]], floor: 'deck', walls: 'Open', ceiling: 'Open sky', conf: 'confirmed', ev: 'You confirmed: the deck sits out in the yard off the office slider, not tucked into the corner by the house. Size from the sketch (8×6).', note: 'Off the office\'s side wall, in front of the sliding door. Clear of the house\'s back wall. Exact position is a guess.' },
+  { id: 'garage', lv: 'main', name: 'Garage', r: [[37,58,30,52]], floor: 'concrete',
+    walls: 'Unfinished: wood shelving, painted panelling.', ceiling: 'Flat drywall, opener',
+    conf: 'confirmed', ev: 'Garage photo, front photo, side photo. You confirmed there is no side door.', note: 'Single wide white overhead door with a row of windows. The only other door is the one into the kitchen.' },
+
+  // ---- Basement ----
+  { id: 'util', lv: 'base', name: 'Utility (unfinished)', r: [[12,22,0,30]], floor: 'concrete',
+    walls: 'Painted concrete block, exposed joists.', ceiling: 'Open joists',
+    conf: 'seen', ev: 'Furnace + water heater photo, sump pit photo.',
+    note: 'About 300 sq ft, which is most of the report\'s 317 unfinished. Furnace, water heater (new 2025) and sump pump.' },
+  { id: 'game', lv: 'base', name: 'Game room + bar', r: [[22,44,0,15]], floor: 'lvp',
+    walls: 'Light gray drywall. Built-in bar: long white counter with a butcher-block top.', ceiling: 'Drywall, recessed cans',
+    conf: 'inferred', ev: 'Pool table photo and bar photo (bar added 2025).',
+    note: 'Pool table needs about 13×17 ft of clear floor. Small window-well windows on the back wall.' },
+  { id: 'bstair', lv: 'base', name: 'Stairs up', r: [[31,34.5,18.5,30]], floor: 'lvp', walls: 'Drywall, short white spindle railing at the bottom turn', ceiling: '-', conf: 'seen', ev: 'Your stair photo: a wall with a framed print faces the bottom step, and the stair turns left there with a short railing.', note: 'Lands facing the front wall and turns toward the garage end, into the rec room.' },
+  { id: 'bfam', lv: 'base', name: 'Rec room', r: [[34.5,44,15,30]], floor: 'lvp',
+    walls: 'White drywall, framed prints, long white TV console.', ceiling: 'Drywall, recessed cans',
+    conf: 'guess', ev: '"Other" photo with the black sectional and the glass coffee table.', note: 'Beside the stair, open to the game room.' },
+  { id: 'laundry', lv: 'base', name: 'Closet', r: [[22,26,15,19]], floor: 'lvp', walls: 'White, cased opening', ceiling: 'Drywall',
+    conf: 'guess', ev: 'None. The laundry turned out to be upstairs by the kitchen.', note: 'Storage closet.' },
+  { id: 'bhall', lv: 'base', name: 'Hall', r: [[26,31,15,19]], floor: 'lvp', walls: 'White', ceiling: 'Drywall', conf: 'guess', ev: 'None.', note: '' },
+  { id: 'flex', lv: 'base', name: 'Storage / flex', r: [[22,31,19,30]], floor: 'lvp', walls: 'White drywall', ceiling: 'Drywall',
+    conf: 'guess', ev: 'Not photographed.', note: 'Could be an office or a storage room.' },
+];
+
+// Interior walls as segments [x0,z0,x1,z1]. Exterior shells drawn separately.
+const WALLS = {
+  main: [
+    [0,15,25,15], [16,0,16,15], [16,7,25,7], [25,0,25,15],
+    [12,15,12,30], [0,17.5,12,17.5], [16.5,18.5,25,18.5], [25,18.5,25,25], [16.5,18.5,16.5,21], [19.5,18.5,19.5,21], [12,21,25,21], [31,15,43,15],
+    [37,30,58,30], [43.5,27.5,43.5,30],
+  ],
+  base: [ [22,0,22,30], [22,15,31,15], [22,19,31,19], [26,15,26,19], [31,18.5,31,30], [34.5,18.5,34.5,27], [31,18.5,34.5,18.5] ],
+};
+const THIN = { main: [], base: [] };
+const RAILS = { main: [[31,18.5,31,25],[34.5,18.5,34.5,29],[31,29,34.5,29]], base: [] };
+const SHELL = {
+  main: [[0,0],[58,0],[58,52],[37,52],[37,30],[31,30],[31,25],[25,25],[25,30],[0,30]],
+  base: [[12,0],[44,0],[44,30],[12,30]],
+};
+const LIGHT_SHELLS = { main: [[[42,-16],[58,-16],[58,0],[42,0]], [[42,-28],[58,-28],[58,-16],[42,-16]]], base: [] };
+// Fixed built-ins (not furniture): fireplace, peninsula, counters, bar. `p` = polygon points instead of a rect.
+const BUILTINS = {
+  main: [
+    { r: [56.3,58,3.5,10], k: 'stone', t: 'Fireplace' },
+    { r: [41.2,43.3,27.8,29.8], k: 'equip', t: '' },
+    { r: [43.5,46.5,27.5,30], k: 'equip', t: 'Fridge' },
+    { p: [[52,18.5],[46,18.5],[43.5,21],[43.5,24.5],[45,24.5],[45,21.6],[46.6,20],[52,20]], k: 'counter', t: 'Peninsula', tx: [49,19.6] },
+    { r: [56,58,19,29], k: 'counter', t: '' }, { r: [46.5,56,28,30], k: 'counter', t: '' },
+  ],
+  base: [ { r: [36,43,0.3,2], k: 'counter', t: 'Bar' }, { r: [13,16,1,4], k: 'equip', t: 'Furnace' }, { r: [16.5,18.5,1,3], k: 'equip', t: 'WH' }, { r: [12.4,14.4,27.5,29.5], k: 'equip', t: 'Sump' } ],
+};
+
+// Openings. w: 'x' wall runs along x at z=at; 'z' wall runs along z at x=at. a..b = span along wall.
+// k: window | picture | slider | french | door | entry | cased | overhead | screen | bifold
+// s: swing side across the wall (+1/-1) for doors.
+const OPENINGS = [
+  // Main: exterior windows
+  { lv:'main', k:'window', w:'x', at:0, a:4, b:9, room:'Master bedroom', wall:'Back', conf:'inferred' },
+  { lv:'main', k:'window', w:'x', at:0, a:20.5, b:22.5, room:'Master bath', wall:'Back', conf:'guess', note:'Small, high sill' },
+  { lv:'main', k:'window', w:'z', at:0, a:4, b:9, room:'Master bedroom', wall:'Left side', conf:'inferred' },
+  { lv:'main', k:'window', w:'z', at:0, a:21, b:26, room:'Bedroom 2', wall:'Left side', conf:'inferred' },
+  { lv:'main', k:'window', w:'x', at:30, a:4, b:9, room:'Bedroom 2', wall:'Front', conf:'seen', note:'Left-most window in the front photo' },
+  { lv:'main', k:'window', w:'x', at:30, a:16, b:22, room:'Bedroom 3', wall:'Front', conf:'seen', note:'Window left of the entry in the front photo' },
+  { lv:'main', k:'window', w:'x', at:30, a:32.5, b:35.5, room:'Sitting nook', wall:'Front, over the stair bottom', conf:'seen' },
+  { lv:'main', k:'picture', cols:5, w:'x', at:0, a:28, b:36, room:'Living room', wall:'Back', conf:'seen', note:'Large grid window, 5 panes across and 3 high, white trim, deep sill (your photos). About 8 ft wide.' },
+  { lv:'main', k:'window', w:'z', at:58, a:21, b:26, room:'Kitchen', wall:'Right side', conf:'inferred', note:'Over the counter, between upper cabinets' },
+  // Main: exterior doors
+  { lv:'main', k:'entry', w:'x', at:25, a:26, b:30, s:-1, room:'Foyer', wall:'Front (recessed)', conf:'seen', note:'Black door, a sidelight each side' },
+  { lv:'main', k:'french', w:'x', at:0, a:48.5, b:53.5, s:-1, room:'Dining', wall:'Back', conf:'seen', note:'Glass French doors into the office, through the old brick wall (your photo)' },
+  { lv:'main', k:'door', w:'x', at:30, a:38.5, b:41, s:1, room:'Kitchen', wall:'Garage wall', conf:'seen', note:'Into the garage, right beside the laundry alcove (your photo)' },
+  { lv:'main', k:'overhead', w:'x', at:52, a:39.5, b:55.5, room:'Garage', wall:'Front', conf:'confirmed', note:'16 ft white door, window row. No side door.' },
+  { lv:'main', k:'slider', w:'z', at:42, a:-11.5, b:-5.5, room:'Office', wall:'Left side', conf:'seen', note:'Sliding glass door out to the deck (your photo)' },
+  { lv:'main', k:'slider', w:'x', at:-16, a:47, b:53, room:'Office', wall:'Back', conf:'confirmed', note:'Sliding glass doors into the screened porch' },
+  { lv:'main', k:'window', w:'z', at:58, a:-15, b:-1, room:'Office', wall:'Right side', conf:'seen' },
+  { lv:'main', k:'window', w:'x', at:-16, a:43, b:46.5, room:'Office', wall:'Back', conf:'seen', note:'Either side of the sliding doors' },
+  { lv:'main', k:'window', w:'x', at:-16, a:53.5, b:57, room:'Office', wall:'Back', conf:'seen' },
+  { lv:'main', k:'screen', w:'z', at:42, a:-27.5, b:-16.5, room:'Screened porch', wall:'Left side', conf:'seen', note:'Screen panels' },
+  { lv:'main', k:'screen', w:'z', at:58, a:-27.5, b:-16.5, room:'Screened porch', wall:'Right side', conf:'seen', note:'Screen panels' },
+  { lv:'main', k:'screen', w:'x', at:-28, a:42.5, b:48, room:'Screened porch', wall:'Back', conf:'seen', note:'Screen panels' },
+  { lv:'main', k:'door', w:'x', at:-28, a:48.5, b:51.5, s:-1, room:'Screened porch', wall:'Back', conf:'inferred', note:'Screen door to the yard' },
+  { lv:'main', k:'screen', w:'x', at:-28, a:52, b:57.5, room:'Screened porch', wall:'Back', conf:'seen', note:'Screen panels' },
+  // Main: interior
+  { lv:'main', k:'pass', w:'x', at:15, a:33, b:40.5, room:'Living room', wall:'Walkway', conf:'seen', note:'Wide pass-through, about 7.5 ft: trimmed ledge at counter height with a return vent below, header just under the ceiling (your photos).' },
+  { lv:'main', k:'door', w:'x', at:15, a:13, b:15.5, s:-1, room:'Master bedroom', wall:'Hall', conf:'inferred' },
+  { lv:'main', k:'door', w:'z', at:16, a:2, b:4.5, s:1, room:'Master bath', wall:'Master bedroom', conf:'confirmed', note:'Only way into the master bath' },
+  { lv:'main', k:'door', w:'x', at:15, a:16.6, b:19, s:-1, room:'Main bath', wall:'Hall', conf:'seen', note:'Near the far end of the hall, beside the master door (your hall photo)' },
+  { lv:'main', k:'bifold', w:'x', at:15, a:0.6, b:5.6, room:'Master closets', wall:'Master bedroom', conf:'confirmed', note:'Flush with the master door' },
+  { lv:'main', k:'bifold', w:'x', at:15, a:6.4, b:11.4, room:'Master closets', wall:'Master bedroom', conf:'confirmed', note:'Flush with the master door' },
+  { lv:'main', k:'door', w:'z', at:12, a:18, b:20.5, s:-1, room:'Bedroom 2', wall:'End of the hall', conf:'confirmed', note:'Moved toward the front, past the master closets' },
+  { lv:'main', k:'door', w:'x', at:21, a:12.8, b:15.3, s:1, room:'Bedroom 3', wall:'Alcove at the end of the hall', conf:'confirmed', note:'Set back from the closet fronts, around the corner from the storage closet' },
+  { lv:'main', k:'bypass', w:'x', at:18.5, a:19.8, b:24.7, room:'Hall closet', wall:'Hall', conf:'seen', note:'Two sliding panel doors' },
+  { lv:'main', k:'door', w:'x', at:18.5, a:17, b:19.2, s:1, room:'Storage closet', wall:'Hall', conf:'seen', note:'Across from the main bath door' },
+  // Basement
+  { lv:'base', k:'window', w:'x', at:0, a:26, b:30, room:'Game room', wall:'Back', conf:'seen', note:'Window well, glimpsed past the pool table' },
+  { lv:'base', k:'window', w:'x', at:0, a:38, b:42, room:'Game room', wall:'Back', conf:'guess', note:'Window well' },
+  { lv:'base', k:'door', w:'z', at:22, a:6, b:8.5, s:-1, room:'Utility', wall:'Game room', conf:'guess' },
+  { lv:'base', k:'cased', w:'z', at:26, a:15.5, b:18.5, room:'Closet', wall:'Hall', conf:'guess' },
+  { lv:'base', k:'door', w:'x', at:19, a:27, b:29.5, s:1, room:'Storage / flex', wall:'Hall', conf:'guess' },
+  { lv:'base', k:'cased', w:'x', at:15, a:26.5, b:30.5, room:'Hall', wall:'Game room', conf:'guess' },
+];
+
+const PHASES = [
+  { t: 'Upgrade the house data so rooms and openings have types',
+    d: ['Add ROOMS (name, rect list, floor material, wall finish per room) and LEVELS (main at grade, basement 8.5 ft down) to HouseData.', 'Give every opening a type: window, picture window, slider, French door, door, entry with sidelights, cased opening, overhead, screen.', 'Give each wall two face colours, one per side, so an accent wall paints only one room.'],
+    f: 'game/src/level/HouseData.js' },
+  { t: 'Rebuild the main-floor walls from this plan',
+    d: ['Replace the three invented partitions with the walls drawn here, plus the stair railings.', 'Move and resize the exterior windows and doors to the table above, add the two sliders and the entry sidelights, and remove the garage side door.', 'Update the walk-blocking (nav) so every doorway is walkable and railings block.'],
+    f: 'HouseData.js · House.js · nav' },
+  { t: 'Floors, wall finishes and built-ins',
+    d: ['One floor slab per room instead of one big wood slab: LVP, tile, the reddish wood in bedroom 3, concrete, sealed concrete, deck.', 'Small canvas textures (plank lines, tile grid, concrete speckle, stacked stone, concrete block), checked against all five render styles so Toon and Arcane still read cleanly.', 'Accent walls (navy master, charcoal living room), the stone fireplace, kitchen peninsula and counters, basement bar. No loose furniture.'],
+    f: 'House.js · new level/Materials.js' },
+  { t: 'Office and screened porch',
+    d: ['Vaulted office ceiling with beams and three skylights; sliding doors to the deck and to the screened porch.', 'Screen panels as see-through mesh between posts, sealed-concrete floor, open gable ceiling.'],
+    f: 'HouseData.js · House.js' },
+  { t: 'Basement level',
+    d: ['Dig the basement under the middle of the house (32×30 ft), block walls, the five rooms and the stair.', 'Cutaway: going down the stairs hides the main floor and roof; coming up brings them back.', 'Nav gets a second layer and the stair links the two.'],
+    f: 'House.js · nav · camera cutaway' },
+  { t: 'Check it room by room',
+    d: ['Walk the character through every door, screenshot each room in the preview, and compare against the report photos.', 'Check the cutaway still drops the right walls in every room, and the frame rate holds.'],
+    f: 'Browser preview' },
+];
+
+const QUESTIONS = [
+  { q: 'How wide is the hall and walkway, and how far back is it from the front wall?', w: 'Drawn 3.5 ft wide, 11.5 ft from the front wall. Your measurements will replace these.' },
+];
+const CHANGES = [
+  'Bedroom 3\'s reddish wood floor confirmed.',
+  'Bedroom photos matched: bedroom 2 is the desk and guitar room, bedroom 3 the room with the bifold closet and reddish floor. Master closet doors moved out flush with the master door; the closets now take a strip from bedroom 2, and bedroom 2\'s door moved toward the front.',
+  'Master bedroom is the navy-wall room. Stairs drawn from your photo: they stop short of the front wall with a railing across the end, and turn toward the garage end at the bottom. Main bath door moved down the hall beside the master door.',
+  'Living room from your photos: the back window is a large grid window, 5 panes across and 3 high, about 8 ft wide with a deep sill. The pass-through is about 7.5 ft wide with a ledge and a return vent under it.',
+  'The doors from the office to the screened porch are sliding glass doors, not French doors.',
+  'Earlier revisions: laundry, fridge and garage door placed along the garage wall; fireplace on the dining side wall; living room pass-through with a ledge; master bath is the brown shower-only bath; sunroom renamed office, with French doors from the dining room, a slider to the deck and sliders to the screened porch; deck moved out into the yard; hall closets and bedroom 3\'s alcove door from your photos; wider baths; stairs turned toward the front; peninsula right of the garage door; living room wall along the walkway; bedrooms, baths, hall and room names corrected; no garage side door.',
+];
+
+const EVIDENCE = [
+  ['Rooms', '3 bed, 2 bath, 7 rooms total; 1,925 sq ft living area. The sketch\'s 1,710 plus the 256 sq ft office is 1,966, so the report likely counts the office.'],
+  ['Basement', '906 sq ft, 589 finished, 1 rec room, no bedrooms or baths. Concrete block walls.'],
+  ['2025 updates', 'New flooring on the main level and basement, 2 walls removed for an open concept, bar added in the basement, interior paint, new water heater and sump pump, new fixtures and ceiling fans.'],
+  ['Exterior', 'Red brick ranch, gray shingle roof, white trim, white overhead garage door. Office and screened porch in tan siding with a gable roof.'],
+  ['Extras', 'Porch, enclosed porch, deck, fireplace, shed, 2-car garage.'],
+  ['Photos used', '14 interior and 7 exterior photos. The comparable-sale photos and the map were not used.'],
+];
+
+/* ---------- Rendering ---------- */
+const NS = 'http://www.w3.org/2000/svg';
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const state = { lv: 'main', mode: 'floor', sel: { main: 'living', base: 'game' } };
+const el = (tag, attrs = {}, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
+const fmt = (n) => { const ft = Math.floor(n + 1e-6), inch = Math.round((n - ft) * 12); return inch ? `${ft}'${inch}"` : `${ft}'`; };
+const area = (r) => r.r.reduce((s, [a,b,c,d]) => s + (b - a) * (d - c), 0);
+
+function defs(svg) {
+  const d = el('defs', {}, svg);
+  const pat = (id, w, h, bg, draw) => { const p = el('pattern', { id, width: w, height: h, patternUnits: 'userSpaceOnUse' }, d); el('rect', { width: w, height: h, fill: `var(${bg})` }, p); draw(p); };
+  pat('p-lvp', 1.6, 6, '--f-lvp', (p) => { el('line', { x1: 0, y1: 0, x2: 0, y2: 6, stroke: 'var(--f-lvp-line)', 'stroke-width': 0.06 }, p); el('line', { x1: 0, y1: 3.2, x2: 1.6, y2: 3.2, stroke: 'var(--f-lvp-line)', 'stroke-width': 0.05 }, p); });
+  pat('p-lvpdark', 1.6, 6, '--f-lvpdark', (p) => el('line', { x1: 0, y1: 0, x2: 0, y2: 6, stroke: 'var(--f-lvp-line)', 'stroke-width': 0.06 }, p));
+  pat('p-hard', 0.8, 5, '--f-hard', (p) => { el('line', { x1: 0, y1: 0, x2: 0, y2: 5, stroke: 'var(--f-hard-line)', 'stroke-width': 0.05 }, p); el('line', { x1: 0, y1: 2, x2: 0.8, y2: 2, stroke: 'var(--f-hard-line)', 'stroke-width': 0.04 }, p); });
+  pat('p-tile', 1, 1, '--f-tile', (p) => el('path', { d: 'M0 0H1M0 0V1', stroke: 'var(--f-tile-line)', 'stroke-width': 0.06, fill: 'none' }, p));
+  pat('p-conc', 2, 2, '--f-conc', (p) => { for (const [x, y] of [[0.4,0.5],[1.3,1.4],[1.6,0.3],[0.7,1.7]]) el('circle', { cx: x, cy: y, r: 0.07, fill: 'var(--f-conc-dot)' }, p); });
+  pat('p-deck', 6, 0.7, '--f-deck', (p) => el('line', { x1: 0, y1: 0, x2: 6, y2: 0, stroke: 'var(--f-hard-line)', 'stroke-width': 0.05 }, p));
+  pat('p-stone', 1.4, 0.8, '--f-tile', (p) => el('path', { d: 'M0 0H1.4M0 0.4H1.4M0.5 0V0.4M1.1 0.4V0.8', stroke: 'var(--ink-2)', 'stroke-width': 0.05, fill: 'none' }, p));
+}
+
+function draw() {
+  const svg = document.getElementById('plan');
+  svg.replaceChildren();
+  const lv = state.lv;
+  const vb = lv === 'main' ? [-4, -32, 66, 90] : [8, -4, 40, 38];
+  svg.setAttribute('viewBox', vb.join(' '));
+  svg.setAttribute('aria-label', lv === 'main' ? 'Main floor plan' : 'Basement plan');
+  defs(svg);
+
+  // ghost of the main shell under the basement
+  if (lv === 'base') el('polygon', { points: SHELL.main.map((p) => p.join(',')).join(' '), fill: 'none', stroke: 'var(--rule)', 'stroke-width': 0.25, 'stroke-dasharray': '0.8 0.6' }, svg);
+
+  // rooms
+  for (const room of ROOMS.filter((r) => r.lv === lv)) {
+    const g = el('g', { class: 'room' + (state.sel[lv] === room.id ? ' sel' : ''), tabindex: 0, role: 'button', 'aria-label': room.name }, svg);
+    const fill = state.mode === 'floor' ? FLOORS[room.floor].fill : `var(${CONF[room.conf].color})`;
+    for (const [x0, x1, z0, z1] of room.r) el('rect', { class: 'fill', x: x0, y: z0, width: x1 - x0, height: z1 - z0, fill }, g);
+    for (const [x0, x1, z0, z1] of room.r) el('rect', { class: 'outline', x: x0 + 0.2, y: z0 + 0.2, width: x1 - x0 - 0.4, height: z1 - z0 - 0.4, fill: 'none', stroke: 'transparent', 'stroke-width': 0.1 }, g);
+    g.addEventListener('click', () => select(room.id));
+    g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(room.id); } });
+  }
+
+  // built-ins
+  for (const b of BUILTINS[lv]) {
+    const fill = b.k === 'stone' ? 'url(#p-stone)' : 'var(--sheet)';
+    const base = { fill, stroke: 'var(--ink-2)', 'stroke-width': 0.12, 'pointer-events': 'none' };
+    let cx, cz;
+    if (b.p) { el('polygon', { points: b.p.map((q) => q.join(',')).join(' '), ...base }, svg); [cx, cz] = b.tx; }
+    else { const [x0, x1, z0, z1] = b.r; el('rect', { x: x0, y: z0, width: x1 - x0, height: z1 - z0, ...base }, svg); cx = (x0 + x1) / 2; cz = (z0 + z1) / 2; }
+    if (b.t) { const t = el('text', { x: cx, y: cz + 0.3, 'font-size': b.p ? 0.8 : (b.r[1] - b.r[0] < 4 && b.k !== 'stone' ? 0.68 : 0.95), 'text-anchor': 'middle', class: 'dim' }, svg); t.textContent = b.t;
+      if (b.k === 'stone') t.setAttribute('transform', `rotate(-90 ${cx} ${cz})`); }
+  }
+
+  // stair treads along its long side. Main: top at the low end, DN arrow toward the high end. Basement: UP arrow back toward the low end.
+  const stair = ROOMS.find((r) => r.lv === lv && (r.id === 'stair' || r.id === 'bstair'));
+  if (stair) { const [x0, x1, z0, z1] = stair.r[0];
+    const alongX = x1 - x0 > z1 - z0;
+    const P = (u, v) => (alongX ? [u, v] : [v, u]); // u along the run, v across
+    const [u0, u1, v0, v1] = alongX ? [x0, x1, z0, z1] : [z0, z1, x0, x1];
+    const ln = { stroke: 'var(--ink)', 'stroke-width': 0.12, fill: 'none', 'pointer-events': 'none' };
+    const seg = (a, b, attrs) => { const [ax, ay] = P(...a), [bx, by] = P(...b); el('line', { x1: ax, y1: ay, x2: bx, y2: by, ...attrs }, svg); };
+    for (let u = u0 + 0.85; u < u1 - 0.1; u += 0.85) seg([u, v0 + 0.2], [u, v1 - 0.2], { stroke: 'var(--ink-2)', 'stroke-width': 0.07, 'pointer-events': 'none' });
+    const vm = (v0 + v1) / 2, down = lv === 'main';
+    const [from, to] = down ? [u0 + 2.4, u1 - 0.8] : [u1 - 0.8, u0 + 2.4];
+    const dir = Math.sign(to - from);
+    seg([from, vm], [to, vm], ln);
+    seg([to - dir * 0.8, vm - 0.6], [to, vm], ln);
+    seg([to - dir * 0.8, vm + 0.6], [to, vm], ln);
+    const [tx, ty] = P(down ? u0 + 1.1 : u1 - 1.1, vm);
+    const t = el('text', { x: tx, y: ty + 0.32, 'font-size': 0.85, 'text-anchor': 'middle', 'font-weight': 700 }, svg); t.textContent = down ? 'DN' : 'UP'; }
+
+  // light shells (office/porch), deck outline
+  for (const poly of LIGHT_SHELLS[lv]) el('polygon', { points: poly.map((p) => p.join(',')).join(' '), fill: 'none', stroke: 'var(--wall)', 'stroke-width': 0.4, 'pointer-events': 'none' }, svg);
+  if (lv === 'main') el('rect', { x: 36, y: -13, width: 6, height: 8, fill: 'none', stroke: 'var(--ink-2)', 'stroke-width': 0.12, 'pointer-events': 'none' }, svg);
+
+  // walls
+  el('polygon', { points: SHELL[lv].map((p) => p.join(',')).join(' '), fill: 'none', stroke: 'var(--wall)', 'stroke-width': lv === 'base' ? 0.9 : 0.7, 'stroke-linejoin': 'miter', 'pointer-events': 'none' }, svg);
+  for (const [x0, z0, x1, z1] of WALLS[lv]) el('line', { x1: x0, y1: z0, x2: x1, y2: z1, stroke: 'var(--wall)', 'stroke-width': 0.38, 'stroke-linecap': 'square', 'pointer-events': 'none' }, svg);
+  for (const [x0, z0, x1, z1] of THIN[lv]) el('line', { x1: x0, y1: z0, x2: x1, y2: z1, stroke: 'var(--wall)', 'stroke-width': 0.2, 'pointer-events': 'none' }, svg);
+  for (const [x0, z0, x1, z1] of RAILS[lv]) el('line', { x1: x0, y1: z0, x2: x1, y2: z1, stroke: 'var(--wall)', 'stroke-width': 0.14, 'stroke-dasharray': '0.25 0.25', 'pointer-events': 'none' }, svg);
+
+  // openings
+  for (const o of OPENINGS.filter((o) => o.lv === lv && !o.skip)) drawOpening(svg, o);
+
+  // labels on top
+  for (const room of ROOMS.filter((r) => r.lv === lv)) {
+    const [x0, x1, z0, z1] = room.r[0];
+    const w = x1 - x0, h = z1 - z0;
+    if (w < 3 || h < 3 || room.id === 'stair' || room.id === 'bstair') continue;
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    const small = w < 8;
+    const t = el('text', { x: cx, y: cz - (small ? 0 : 0.3), 'font-size': small ? 0.9 : 1.35, 'font-weight': 700, 'text-anchor': 'middle' }, svg);
+    t.textContent = room.name.replace(' (unfinished)', '');
+    if (!small) { const d = el('text', { x: cx, y: cz + 1.4, 'font-size': 1.0, 'text-anchor': 'middle', class: 'dim' }, svg); d.textContent = `${fmt(w)} × ${fmt(h)}`; }
+  }
+
+  // compass-ish captions
+  const cap = (x, y, s, rot) => { const t = el('text', { x, y, 'font-size': 1.05, 'text-anchor': 'middle', class: 'dim', 'letter-spacing': 0.15 }, svg); t.textContent = s; if (rot) t.setAttribute('transform', `rotate(${rot} ${x} ${y})`); };
+  if (lv === 'main') { cap(29, 57.2, 'STREET  ↓'); cap(29, -29.6, 'BACK YARD  ↑'); }
+  else { cap(28, 33, 'FRONT (UNDER THE STAIR LANDING)  ↓'); cap(28, -2, 'BACK  ↑'); }
+
+  legend();
+}
+
+function drawOpening(svg, o) {
+  const H = o.w === 'x';
+  const P = (u, v) => (H ? [u, v] : [v, u]); // u along wall, v across
+  const at = o.at, a = o.a, b = o.b;
+  const g = el('g', { 'pointer-events': 'none' }, svg);
+  const gapW = o.k === 'screen' ? 0.5 : 0.9;
+  const rect = (u0, u1, v0, v1, attrs) => { const [x0, y0] = P(u0, v0), [x1, y1] = P(u1, v1); return el('rect', { x: Math.min(x0, x1), y: Math.min(y0, y1), width: Math.abs(x1 - x0), height: Math.abs(y1 - y0), ...attrs }, g); };
+  const line = (u0, v0, u1, v1, attrs) => { const [x0, y0] = P(u0, v0), [x1, y1] = P(u1, v1); return el('line', { x1: x0, y1: y0, x2: x1, y2: y1, ...attrs }, g); };
+  const ink = { stroke: 'var(--ink)', 'stroke-width': 0.1 };
+  if (o.k !== 'bifold') rect(a, b, at - gapW / 2, at + gapW / 2, { fill: 'var(--sheet)' });
+  if (o.k === 'window' || o.k === 'picture') {
+    rect(a, b, at - 0.22, at + 0.22, { fill: 'var(--glass)', ...ink });
+    line(a, at, b, at, { stroke: 'var(--ink)', 'stroke-width': 0.06 });
+    if (o.k === 'picture') { const n = o.cols || 3, t = (b - a) / n; for (let i = 1; i < n; i++) line(a + i * t, at - 0.22, a + i * t, at + 0.22, ink); }
+  } else if (o.k === 'slider') {
+    const m = (a + b) / 2;
+    rect(a, m + 0.3, at - 0.3, at - 0.02, { fill: 'var(--glass)', ...ink });
+    rect(m - 0.3, b, at + 0.02, at + 0.3, { fill: 'var(--glass)', ...ink });
+  } else if (o.k === 'bypass') {
+    const m = (a + b) / 2;
+    rect(a, m + 0.2, at + 0.05, at + 0.3, { fill: 'var(--sheet)', ...ink });
+    rect(m - 0.2, b, at + 0.35, at + 0.6, { fill: 'var(--sheet)', ...ink });
+  } else if (o.k === 'screen') {
+    line(a, at, b, at, { stroke: 'var(--ink-2)', 'stroke-width': 0.18, 'stroke-dasharray': '0.15 0.15' });
+  } else if (o.k === 'overhead') {
+    line(a, at, b, at, { stroke: 'var(--ink)', 'stroke-width': 0.12, 'stroke-dasharray': '0.6 0.3' });
+    line(a, at - 0.4, b, at - 0.4, { stroke: 'var(--ink-2)', 'stroke-width': 0.06, 'stroke-dasharray': '0.3 0.3' });
+  } else if (o.k === 'pass') {
+    line(a, at - 0.3, b, at - 0.3, { stroke: 'var(--ink)', 'stroke-width': 0.08 });
+    line(a, at + 0.3, b, at + 0.3, { stroke: 'var(--ink)', 'stroke-width': 0.08 });
+    line(a, at - 0.45, a, at + 0.45, ink); line(b, at - 0.45, b, at + 0.45, ink);
+  } else if (o.k === 'cased') {
+    line(a, at - 0.45, a, at + 0.45, ink); line(b, at - 0.45, b, at + 0.45, ink);
+  } else if (o.k === 'bifold') {
+    const m = (a + b) / 2, s = 0.7;
+    const [p0, p1, p2, p3, p4] = [P(a, at), P(a + (m - a) / 2, at + s), P(m, at), P(m + (b - m) / 2, at + s), P(b, at)];
+    el('polyline', { points: [p0, p1, p2, p3, p4].map((p) => p.join(',')).join(' '), fill: 'none', ...ink }, g);
+  } else {
+    // swing doors: door, entry, french
+    const s = o.s || 1;
+    const leaf = (hinge, dir, len) => {
+      const [hx, hy] = P(hinge, at), [ex, ey] = P(hinge, at + s * len), [cx, cy] = P(hinge + dir * len, at);
+      el('line', { x1: hx, y1: hy, x2: ex, y2: ey, ...ink }, g);
+      const sweep = (H ? (dir * s > 0 ? 0 : 1) : (dir * s > 0 ? 1 : 0));
+      el('path', { d: `M${ex} ${ey}A${len} ${len} 0 0 ${sweep} ${cx} ${cy}`, fill: 'none', stroke: 'var(--ink-2)', 'stroke-width': 0.06, 'stroke-dasharray': '0.2 0.15' }, g);
+    };
+    if (o.k === 'french') { const m = (a + b) / 2; leaf(a, 1, m - a); leaf(b, -1, b - m); }
+    else if (o.k === 'entry') { rect(a, a + 0.6, at - 0.2, at + 0.2, { fill: 'var(--glass)', ...ink }); rect(b - 0.6, b, at - 0.2, at + 0.2, { fill: 'var(--glass)', ...ink }); leaf(a + 0.6, 1, b - a - 1.2); }
+    else leaf(a, 1, b - a);
+  }
+}
+
+function legend() {
+  const L = document.getElementById('legend');
+  L.replaceChildren();
+  const add = (bg, text, border) => { const s = document.createElement('span'); const sw = document.createElement('i'); sw.className = 'sw'; sw.style.background = bg; if (border) sw.style.borderColor = border; s.append(sw, text); L.append(s); };
+  if (state.mode === 'floor') {
+    const used = new Set(ROOMS.filter((r) => r.lv === state.lv).map((r) => r.floor));
+    for (const k of Object.keys(FLOORS)) if (used.has(k)) add(`var(${FLOORS[k].sw})`, FLOORS[k].name);
+  } else for (const k of Object.keys(CONF)) add(`var(${CONF[k].color})`, CONF[k].label);
+  add('var(--glass)', 'Window / glass');
+}
+
+function select(id) {
+  state.sel[state.lv] = id;
+  draw();
+  detail();
+}
+
+function detail() {
+  const D = document.getElementById('detail');
+  const room = ROOMS.find((r) => r.id === state.sel[state.lv]);
+  const opens = OPENINGS.filter((o) => o.lv === state.lv && o.room === room.name);
+  const kindName = { window: 'Window', picture: 'Picture window', slider: 'Sliding door', french: 'French doors', door: 'Door', entry: 'Front door + sidelights', cased: 'Cased opening', overhead: 'Overhead door', screen: 'Screen panels', bifold: 'Bifold', bypass: 'Sliding closet doors', pass: 'Pass-through opening' };
+  const [x0, x1, z0, z1] = room.r[0];
+  D.innerHTML = `
+    <div class="eyebrow">${state.lv === 'main' ? 'Main floor' : 'Basement'} · selected room</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between">
+      <h2>${room.name}</h2><span class="chip ${room.conf}">${CONF[room.conf].label}</span>
+    </div>
+    <div class="mono" style="color:var(--ink-2);font-size:13px">${fmt(x1 - x0)} × ${fmt(z1 - z0)} · ${Math.round(area(room))} sq ft</div>
+    <dl>
+      <dt>Floor</dt><dd>${FLOORS[room.floor].name}</dd>
+      <dt>Walls</dt><dd>${room.walls}</dd>
+      <dt>Ceiling</dt><dd>${room.ceiling}</dd>
+      <dt>Openings</dt><dd>${opens.length ? opens.map((o) => `${kindName[o.k]} <span class="mono" style="color:var(--ink-2);font-size:12px">(${o.wall})</span>`).join('<br>') : 'None to the outside'}</dd>
+      <dt>Layout</dt><dd>${room.note || '-'}</dd>
+      <dt>Evidence</dt><dd style="color:var(--ink-2)">${room.ev}</dd>
+    </dl>
+    <div class="divider"></div>
+    <div class="eyebrow">All rooms on this floor</div>
+    <div class="roomList">${ROOMS.filter((r) => r.lv === state.lv).map((r) => `<button type="button" class="roomBtn" data-id="${r.id}" aria-pressed="${r.id === room.id}">${r.name}</button>`).join('')}</div>`;
+  D.querySelectorAll('.roomBtn').forEach((b) => b.addEventListener('click', () => select(b.dataset.id)));
+}
+
+function tables() {
+  const kindName = { window: 'Window', picture: 'Picture window', slider: 'Sliding door', french: 'French doors', door: 'Door', entry: 'Front door + 2 sidelights', cased: 'Cased opening', overhead: 'Overhead garage door', screen: 'Screen panels', bifold: 'Bifold', bypass: 'Sliding closet doors', pass: 'Pass-through opening' };
+  const ot = document.getElementById('openTable');
+  const rows = OPENINGS.filter((o) => o.lv === state.lv && !o.skip);
+  ot.innerHTML = `<thead><tr><th>Type</th><th>Room</th><th>Wall</th><th>Position</th><th>Width</th><th>Notes</th><th>Confidence</th></tr></thead><tbody>${rows.map((o) => `
+    <tr><td>${kindName[o.k]}</td><td>${o.room}</td><td>${o.wall}</td>
+    <td class="mono">${o.w === 'x' ? 'z' : 'x'} ${o.at} · ${o.w} ${o.a}→${o.b}</td><td class="mono">${fmt(o.b - o.a)}</td>
+    <td>${o.note || ''}</td><td><span class="chip ${o.conf}">${CONF[o.conf].label}</span></td></tr>`).join('')}</tbody>`;
+  const rt = document.getElementById('roomTable');
+  rt.innerHTML = `<thead><tr><th>Room</th><th>Level</th><th>Size</th><th>Floor</th><th>Walls</th><th>Confidence</th></tr></thead><tbody>${ROOMS.map((r) => {
+    const [x0, x1, z0, z1] = r.r[0];
+    return `<tr><td><b>${r.name}</b></td><td>${r.lv === 'main' ? 'Main' : 'Basement'}</td><td class="mono">${fmt(x1 - x0)} × ${fmt(z1 - z0)}</td><td>${FLOORS[r.floor].name}</td><td>${r.walls}</td><td><span class="chip ${r.conf}">${CONF[r.conf].label}</span></td></tr>`; }).join('')}</tbody>`;
+}
+
+function statics() {
+  document.getElementById('phases').innerHTML = PHASES.map((p, i) => `
+    <div class="phase"><div class="n">${String(i + 1).padStart(2, '0')}</div><div><h3>${p.t}</h3><ul>${p.d.map((x) => `<li>${x}</li>`).join('')}</ul><div class="files">${p.f}</div></div></div>`).join('');
+  document.getElementById('questions').innerHTML = QUESTIONS.map((q, i) => `<li><span class="k">${i + 1}.</span><div><div class="q">${q.q}</div><div class="why">${q.w}</div></div></li>`).join('');
+  document.getElementById('changes').innerHTML = CHANGES.map((c) => `<li>${c}</li>`).join('');
+  document.getElementById('evidence').innerHTML = EVIDENCE.map(([k, v]) => `<li><span>${k}</span><span>${v}</span></li>`).join('');
+}
+
+const setLv = (lv) => { state.lv = lv; document.getElementById('lvMain').setAttribute('aria-pressed', lv === 'main'); document.getElementById('lvBase').setAttribute('aria-pressed', lv === 'base'); draw(); detail(); tables(); };
+const setMode = (m) => { state.mode = m; document.getElementById('cmFloor').setAttribute('aria-pressed', m === 'floor'); document.getElementById('cmConf').setAttribute('aria-pressed', m === 'conf'); draw(); };
+document.getElementById('lvMain').onclick = () => setLv('main');
+document.getElementById('lvBase').onclick = () => setLv('base');
+document.getElementById('cmFloor').onclick = () => setMode('floor');
+document.getElementById('cmConf').onclick = () => setMode('conf');
+statics();
+setLv('main');
+</script>
