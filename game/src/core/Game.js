@@ -16,6 +16,7 @@ import { frameUniforms } from '../styles/shared/frameUniforms.js';
 import { DebugPanel } from '../ui/DebugPanel.js';
 import { StylePanel } from '../ui/StylePanel.js';
 import { AnimPanel } from '../ui/AnimPanel.js';
+import { Wardrobe } from '../systems/Wardrobe.js';
 
 // Orchestrator: creates systems, wires events, runs the loop. No gameplay logic here.
 export class Game {
@@ -73,6 +74,7 @@ export class Game {
       onClose: () => this.stylePanel.setHidden(false),
     });
     EventBus.on(Events.ANIM_PANEL_TOGGLE, () => this.animPanel.toggle());
+    this.wardrobe = new Wardrobe({ renderer: this.renderer, rig: this.rig, player: this.player });
     this.#addHelp();
     this.#addActionBar();
     this.adaptive = new AdaptiveResolution(() => this.#resize());
@@ -131,8 +133,12 @@ export class Game {
     this.rig.tick(dt, this.player);
     this.house.update(dt, this.player.position, this.rig.view);
 
+    this.wardrobe.update(dt);
+
     this.renderer.info.reset();
+    this.wardrobe.beforeScene();
     this.post.render(this.scene, this.rig.camera);
+    this.wardrobe.render();
     this.debug.update(dt, performance.now(), this.renderer.info, this.post.screenDpr);
     this.adaptive.update(dt);
   }
