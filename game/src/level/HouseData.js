@@ -99,7 +99,9 @@ export const WALLS = [
   { name: 'office-east', axis: 'z', at: 58, from: -16, to: 0, h: HP, colors: [C.paint, C.siding], out: 1,
     windows: [[-15, -1, 2.5, 7, 5, 1]] },
   { name: 'office-back', axis: 'x', at: -16, from: 42, to: 58, h: HP, colors: [C.siding, C.paint], out: 0,
-    doors: [[50, 53]], windows: [[47, 50, 0.15, 7, 1, 1], [43, 46.5, 2.5, 7, 1, 1], [53.5, 57, 2.5, 7, 1, 1]] }, // slider to the porch
+    // Four-panel slider to the porch (photo): fixed glass each end, the two middle panels slide;
+    // the right-middle one is drawn open so you can walk through.
+    doors: [[49.6, 52.6]], windows: [[43.6, 46.6, 0.15, 7, 1, 1], [46.6, 49.6, 0.15, 7, 1, 1], [52.6, 55.6, 0.15, 7, 1, 1]] },
   // ---- Screened porch: knee wall, posts, screens ----
   { name: 'porch-west', axis: 'z', at: 42, from: -28, to: -16, h: HP, colors: [C.siding, C.siding], out: -1,
     holes: [[-27.5, -22.2, 2.5, 7.2], [-21.8, -16.5, 2.5, 7.2]] },
@@ -208,6 +210,11 @@ export const BUILTINS = [
   { box: [43.6, 46.4, 27.6, 30, 0.15, 6, C.stainless], block: true, wall: 'garage-house' },
   { box: [43.5, 46.5, 27.5, 30, 6.2, 8.4, C.cabinet], wall: 'garage-house' },
   { box: [41.3, 43.4, 27.7, 30, 0.15, 6, C.appliance], block: true, wall: 'garage-house' },
+  // Porch slider: black pull handles at the middle panels' meeting stile, both faces, and the rough
+  // timber beam lying on the office floor in front of it (photo). Walk-over: not blocking.
+  { box: [49.38, 49.5, -15.75, -15.64, 2.9, 4.3, C.frontDoor], wall: 'office-back' },
+  { box: [49.38, 49.5, -16.36, -16.25, 2.9, 4.3, C.frontDoor], wall: 'office-back' },
+  { box: [47.0, 54.9, -15.7, -15.2, 0.15, 0.68, 0xa2744c] },
   // Dining: floor-to-ceiling stacked-stone fireplace on the side wall, raised hearth.
   { box: [56.3, 58, 3.5, 10, 0.15, H, C.stone], block: true, wall: 'east-dining' },
   { box: [55.2, 58, 3.5, 10, 0.15, 1.1, C.stone], block: true },

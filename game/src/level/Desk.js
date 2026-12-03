@@ -17,21 +17,23 @@ const Z = (z) => (z - HOUSE.ORIGIN_FT.z) * S;
  * looking over the screen at the French doors (+z). From behind the chair you see the screen,
  * which is where the way in/out of the game starts.
  */
-const PLACE = { cx: 45.7, cz: -14.35, tx: 54.8, tz: -12.15 }; // rotate 180° about (cx, cz), move centre to (tx, tz)
+// The desk stands about 4 ft out from the back wall (the porch slider), like the real one: room for
+// the chair and to walk right behind it, so he stands up and steps out inside the office.
+const PLACE = { cx: 45.7, cz: -14.35, tx: 54.8, tz: -10.5 }; // rotate 180° about (cx, cz), move centre to (tx, tz)
 const px = (x) => 2 * PLACE.cx - x + (PLACE.tx - PLACE.cx);
 const pz = (z) => 2 * PLACE.cz - z + (PLACE.tz - PLACE.cz);
 
 const AUTHORED = {
   top: [43.2, 48.2, -15.6, -13.1],
-  seat: { x: 45.7, z: -11.95 },
+  seat: { x: 45.7, z: -12.2 }, // 0.9 ft from the desk edge: knees under the top
   screen: { x0: 44.68, x1: 46.72, y0: 3.13, y1: 4.32, z: -14.83 },
 };
 
 export const DESK = {
   top: [px(48.2), px(43.2), pz(-13.1), pz(-15.6)], // x0, x1, z0, z1 (placed)
   topY: 2.6, // desktop surface, ft above grade (floor is 0.15; seated height ~29")
-  seat: { x: px(45.7), z: pz(-11.95) }, // chair centre; the character's hips go here
-  stand: { x: px(45.7) - 2.4, z: pz(-11.95) + 0.3 }, // where he stands up to (beside the chair)
+  seat: { x: px(45.7), z: pz(-12.2) }, // chair centre; the character's hips go here
+  stand: { x: px(45.7), z: pz(-12.2) - 1.6 }, // where he stands up to: straight back, behind the chair
   heading: 0, // seated, facing +z (the French doors)
   // The monitor's glass, seen from the chair: user's left/right x, bottom/top y, and the face's z.
   screen: { left: px(44.68), right: px(46.72), y0: 3.13, y1: 4.32, z: pz(-14.83) },
